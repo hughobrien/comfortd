@@ -35,7 +35,7 @@ With Go installed, run it against the built-in fake cloud:
 go run ./cmd/comfortd -fake -state-dir /tmp/comfortd-dev
 ```
 
-Then open http://127.0.0.1:9879/.
+Then open <http://127.0.0.1:9879/>.
 
 ## Run it for real
 
@@ -129,8 +129,9 @@ pairing code is shown at `/homekit`.
 ## Development
 
 ```sh
-go test ./...
-just gate   # the Nix build and tests, on a machine with Nix
+nix develop -c go test ./...
+cycle test-fast
+cycle test-slow
 ```
 
 ## License
