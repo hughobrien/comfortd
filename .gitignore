@@ -1,6 +1,9 @@
 spike/out/
 comfort
 /comfortd
-/result
+result
+result-*
+.worktrees/
+.direnv/
 coverage.out
 .DS_Store

@@ -10,7 +10,12 @@
 #     };
 #   }
 
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.comfortd;
@@ -19,14 +24,26 @@ let
   # take remote write at <url>/api/v1/write and answer PromQL at <url>/api/v1.
   vm = config.services.victoriametrics;
   prom = config.services.prometheus;
-  store = if vm.enable then "victoriametrics" else if prom.enable then "prometheus" else null;
+  store =
+    if vm.enable then
+      "victoriametrics"
+    else if prom.enable then
+      "prometheus"
+    else
+      null;
   storeUrl =
     if store == "victoriametrics" then
       "http://${lib.optionalString (lib.hasPrefix ":" vm.listenAddress) "127.0.0.1"}${vm.listenAddress}"
     else
-      "http://${if prom.listenAddress == "0.0.0.0" || prom.listenAddress == "" then "127.0.0.1" else prom.listenAddress}:${toString prom.port}";
+      "http://${
+        if prom.listenAddress == "0.0.0.0" || prom.listenAddress == "" then
+          "127.0.0.1"
+        else
+          prom.listenAddress
+      }:${toString prom.port}";
   pushLocal = cfg.prometheus.enable && store != null;
-  targets = cfg.push // lib.optionalAttrs pushLocal { ${cfg.prometheus.pushName}.url = cfg.prometheus.url; };
+  targets =
+    cfg.push // lib.optionalAttrs pushLocal { ${cfg.prometheus.pushName}.url = cfg.prometheus.url; };
   validName = n: builtins.match "[a-zA-Z_][a-zA-Z0-9_]*" n != null;
 
   # /metrics marks each reading it also pushed with pushed_<name>="true", so
@@ -35,7 +52,7 @@ let
   scrapeJob = {
     job_name = cfg.prometheus.jobName;
     scrape_interval = cfg.prometheus.scrapeInterval;
-    static_configs = [{ targets = [ cfg.listen ]; }];
+    static_configs = [ { targets = [ cfg.listen ]; } ];
     metric_relabel_configs = lib.optional pushLocal {
       source_labels = [ "pushed_${cfg.prometheus.pushName}" ];
       regex = "true";
@@ -64,14 +81,16 @@ let
     MemoryDenyWriteExecute = true;
     SystemCallArchitectures = "native";
   };
-in {
+in
+{
   options.services.comfortd = {
     enable = lib.mkEnableOption "comfortd — Mitsubishi Comfort (Kumo Cloud) bridge and web UI";
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.comfortd or (throw
-        "services.comfortd.package is unset. Set it explicitly, e.g. `services.comfortd.package = inputs.comfortd.packages.\${pkgs.system}.default;`.");
+      default =
+        pkgs.comfortd
+          or (throw "services.comfortd.package is unset. Set it explicitly, e.g. `services.comfortd.package = inputs.comfortd.packages.\${pkgs.system}.default;`.");
       defaultText = lib.literalExpression "pkgs.comfortd";
       description = "The comfortd package providing /bin/comfortd.";
     };
@@ -126,13 +145,15 @@ in {
     };
 
     push = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule {
-        options.url = lib.mkOption {
-          type = lib.types.str;
-          example = "http://metrics.example:8428";
-          description = "Base URL of a remote write receiver; comfortd pushes to `<url>/api/v1/write`.";
-        };
-      });
+      type = lib.types.attrsOf (
+        lib.types.submodule {
+          options.url = lib.mkOption {
+            type = lib.types.str;
+            example = "http://metrics.example:8428";
+            description = "Base URL of a remote write receiver; comfortd pushes to `<url>/api/v1/write`.";
+          };
+        }
+      );
       default = { };
       example = lib.literalExpression ''{ offsite.url = "http://metrics.example:8428"; }'';
       description = ''
@@ -159,7 +180,7 @@ in {
       pushName = lib.mkOption {
         type = lib.types.str;
         default = lib.replaceStrings [ "-" "." ] [ "_" "_" ] config.networking.hostName;
-        defaultText = lib.literalExpression ''the host name, with - and . as _'';
+        defaultText = lib.literalExpression "the host name, with - and . as _";
         description = "Target name for the local store (the `pushed_<name>` label).";
       };
       url = lib.mkOption {
@@ -214,20 +235,40 @@ in {
       wantedBy = [ "multi-user.target" ];
 
       serviceConfig = sandbox // {
-        ExecStart = lib.concatStringsSep " " ([
-          "${cfg.package}/bin/comfortd"
-          "--listen" (lib.escapeShellArg cfg.listen)
-          "--state-dir" "/var/lib/comfortd"
-          "--credentials" "%d/credentials"
-          "--poll-interval" (lib.escapeShellArg cfg.pollInterval)
-          "--backstop" (lib.escapeShellArg cfg.backstop)
-          "--job" (lib.escapeShellArg cfg.prometheus.jobName)
-        ] ++ lib.concatLists (lib.mapAttrsToList (n: t: [ "--push" (lib.escapeShellArg "${n}=${t.url}") ]) targets) ++ lib.optionals (cfg.inactiveUnits != [ ]) [
-          "--inactive-units" (lib.escapeShellArg (lib.concatStringsSep "," cfg.inactiveUnits))
-        ] ++ lib.optionals cfg.homekit.enable [
-          "--hap-port" (toString cfg.homekit.port)
-          "--homekit-units" (lib.escapeShellArg (lib.concatStringsSep "," cfg.homekit.units))
-        ] ++ map lib.escapeShellArg cfg.extraArgs);
+        ExecStart = lib.concatStringsSep " " (
+          [
+            "${cfg.package}/bin/comfortd"
+            "--listen"
+            (lib.escapeShellArg cfg.listen)
+            "--state-dir"
+            "/var/lib/comfortd"
+            "--credentials"
+            "%d/credentials"
+            "--poll-interval"
+            (lib.escapeShellArg cfg.pollInterval)
+            "--backstop"
+            (lib.escapeShellArg cfg.backstop)
+            "--job"
+            (lib.escapeShellArg cfg.prometheus.jobName)
+          ]
+          ++ lib.concatLists (
+            lib.mapAttrsToList (n: t: [
+              "--push"
+              (lib.escapeShellArg "${n}=${t.url}")
+            ]) targets
+          )
+          ++ lib.optionals (cfg.inactiveUnits != [ ]) [
+            "--inactive-units"
+            (lib.escapeShellArg (lib.concatStringsSep "," cfg.inactiveUnits))
+          ]
+          ++ lib.optionals cfg.homekit.enable [
+            "--hap-port"
+            (toString cfg.homekit.port)
+            "--homekit-units"
+            (lib.escapeShellArg (lib.concatStringsSep "," cfg.homekit.units))
+          ]
+          ++ map lib.escapeShellArg cfg.extraArgs
+        );
         LoadCredential = [ "credentials:${cfg.credentialsFile}" ];
         User = "comfortd";
         Group = "comfortd";
@@ -239,8 +280,16 @@ in {
         # Hardening: the generic sandbox below, plus the two settings that
         # depend on what comfortd does. AF_NETLINK is kept for HomeKit mDNS
         # (Go's net.Interfaces() needs it).
-        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK" ];
-        SystemCallFilter = [ "@system-service" "~@privileged" ];
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+          "AF_NETLINK"
+        ];
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
       };
     };
 
@@ -248,7 +297,8 @@ in {
       {
         # Prometheus refuses the flag repeated and other exporters push too,
         # so the host sets it once; only check it is there.
-        assertion = !(pushLocal && store == "prometheus")
+        assertion =
+          !(pushLocal && store == "prometheus")
           || lib.elem "--web.enable-remote-write-receiver" prom.extraFlags;
         message = "services.comfortd.prometheus.enable pushes to Prometheus: add \"--web.enable-remote-write-receiver\" to services.prometheus.extraFlags.";
       }
@@ -267,7 +317,9 @@ in {
     ];
 
     services.prometheus.scrapeConfigs = lib.mkIf (pushLocal && store == "prometheus") [ scrapeJob ];
-    services.victoriametrics.prometheusConfig.scrape_configs = lib.mkIf (pushLocal && store == "victoriametrics") [ scrapeJob ];
+    services.victoriametrics.prometheusConfig.scrape_configs = lib.mkIf (
+      pushLocal && store == "victoriametrics"
+    ) [ scrapeJob ];
 
     networking.firewall = lib.mkIf cfg.openFirewall {
       allowedUDPPorts = [ 5353 ];
