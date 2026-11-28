@@ -134,14 +134,15 @@
           };
 
           devShells.default = pkgs.mkShell {
-            packages = [
-              pkgs.go_1_27
-              pkgs.gopls
-              pkgs.gotools
-              pkgs.templ
-            ]
-            ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.clang ]
-            ++ ciLib.devShellPackages;
+            packages =
+              (with pkgs; [
+                go_1_27
+                gopls
+                gotools
+                templ
+              ])
+              ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.clang ]
+              ++ ciLib.devShellPackages;
             env = ciLib.devShellEnv // {
               GOTOOLCHAIN = "local";
             };
