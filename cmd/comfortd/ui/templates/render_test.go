@@ -229,3 +229,18 @@ func TestFanHintInHeading(t *testing.T) {
 		t.Fatal("old fan-hint line still rendered")
 	}
 }
+
+func TestLimitsHidesSlidersWhenUnknown(t *testing.T) {
+	var sb strings.Builder
+	l := ui.LimitsView{Show: true, EnabledKnown: true, CoolLo: "19", CoolHi: "30", HeatLo: "10", HeatHi: "28"}
+	if err := Card(ui.CardView{Slug: "house", Limits: l, Control: ui.CardControl{Limits: true}}).Render(context.Background(), &sb); err != nil {
+		t.Fatal(err)
+	}
+	out := sb.String()
+	if !strings.Contains(out, `name="enabled"`) {
+		t.Fatalf("enabled checkbox missing: %s", out)
+	}
+	if strings.Contains(out, `type="range"`) {
+		t.Fatalf("range sliders should be hidden when current limits are unknown: %s", out)
+	}
+}

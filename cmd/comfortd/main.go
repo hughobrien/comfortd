@@ -237,7 +237,7 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 	}
 	p = poller.New(client, st, *interval)
 	p.OnStatus = ctl.RefreshPrefs
-	go ctl.RefreshPrefs(ctx)
+	workers.Go(func() { ctl.RefreshPrefs(ctx) })
 	if *backstop < 10*time.Second {
 		*backstop = 10 * time.Second
 	}
@@ -263,18 +263,19 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 	}
 	httpSrv := &http.Server{
 		Handler:           newMux(deps{Metrics: metrics, Store: st, History: hist, Ann: ann, Homekit: bridge, Ctl: ctl, Hub: hub, Images: newImageCache(filepath.Join(*stateDir, "images"), nil), Order: loadOrder(filepath.Join(*stateDir, "order.json")), Inactive: splitList(*inactive), Interval: *interval, Beat: beat, Now: time.Now}),
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	slog.Info("listening", "addr", ln.Addr().String())
 	if ready != nil {
 		ready(ln.Addr())
 	}
-	go func() {
+	workers.Go(func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		httpSrv.Shutdown(sctx)
-	}()
+	})
 	if err := httpSrv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		slog.Error("serve", "err", err)
 		return 1

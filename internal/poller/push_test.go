@@ -233,3 +233,34 @@ func TestPushHoldReportedBeforeTheZoneIsPatched(t *testing.T) {
 		t.Fatal("OnHold must run before the zone Patch notifies history")
 	}
 }
+
+func TestPushShutdownCancelsPendingHold(t *testing.T) {
+	_, st, _, x := newPush(t)
+	x.holdDebounce = 50 * time.Millisecond
+	var called atomicBool
+	x.OnHold = func(string, bool, time.Time) { called.set() }
+	var patched atomicBool
+	st.Subscribe(func(u store.Update) {
+		if u.Endpoint == store.EndpointZone && u.Patched {
+			patched.set()
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { x.Run(ctx); close(done) }()
+	x.handle(ev("hold_update", holdBody(kumotest.OfficeSerial, true, "2026-11-18T06:00:00.000Z")))
+	cancel()
+	<-done
+	time.Sleep(80 * time.Millisecond)
+	if called.get() || patched.get() {
+		t.Fatalf("pending hold fired after Run returned: called=%v patched=%v", called.get(), patched.get())
+	}
+}
+
+type atomicBool struct {
+	mu sync.Mutex
+	v  bool
+}
+
+func (a *atomicBool) set()      { a.mu.Lock(); a.v = true; a.mu.Unlock() }
+func (a *atomicBool) get() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.v }

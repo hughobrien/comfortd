@@ -26,32 +26,19 @@ li { padding:2px 0; border-top:1px solid var(--border); word-break:break-all; }
 li time { color:var(--weak); margin-right:.4rem; }
 li .path { color:var(--weak); }
 .card { border:1px solid var(--border); border-radius:6px; padding:.5rem .75rem; margin-bottom:.75rem; }
-.card .big { font-size:1.6rem; font-weight:600; }
-.card dl { display:grid; grid-template-columns:max-content 1fr; gap:0 1rem; margin:.4rem 0 0; }
-.card dt { color:var(--weak); } .card dd { margin:0; }
 .stale-banner { background:var(--err); color:#fff; margin:0 0 .5rem; padding:.25rem .5rem; border-radius:4px; font-weight:600; }
-.conf-app-confirmed { color:#2a7; } .conf-api-only { color:#27a; } .conf-assumed { color:#a70; } .conf-hypothesis { color:var(--err); }
 em { color:var(--weak); }
-.card .head { display:flex; flex-wrap:wrap; gap:.25rem; justify-content:space-between; align-items:center; }
-.card .sub { color:var(--weak); margin-bottom:.4rem; }
 .ctrl { margin:.5rem 0; }
 .ctrl-label { color:var(--weak); font-size:.95rem; letter-spacing:.05em; display:block; margin-bottom:.15rem; }
 .seg { display:flex; gap:.25rem; flex-wrap:wrap; }
-.seg button, .stepper button, .power-toggle { font:inherit; font-size:.85rem; padding:.3rem .6rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:var(--fg); cursor:pointer; }
+.seg button { font:inherit; font-size:.85rem; padding:.3rem .6rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:var(--fg); cursor:pointer; }
 .seg button { flex:1 1 auto; }
-.seg button:hover:not([aria-pressed="true"]), .stepper button:hover, .power-toggle:hover:not([aria-pressed="true"]) { background:var(--hl); }
-.seg button[aria-pressed="true"], .power-toggle[aria-pressed="true"] { background:var(--on); color:#fff; border-color:var(--on); }
+.seg button:hover:not([aria-pressed="true"]) { background:var(--hl); }
+.seg button[aria-pressed="true"] { background:var(--on); color:#fff; border-color:var(--on); }
 .seg button[data-value="heat"][aria-pressed="true"] { background:var(--heat); border-color:var(--heat); }
 .seg button[data-value="cool"][aria-pressed="true"] { background:var(--cool); border-color:var(--cool); }
-.seg button:focus-visible, .stepper button:focus-visible, .power-toggle:focus-visible { outline:2px solid var(--on); outline-offset:1px; }
+.seg button:focus-visible { outline:2px solid var(--on); outline-offset:1px; }
 .seg button.pending { outline:2px dashed var(--weak); outline-offset:1px; }
-.slider-row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-.slider-row input[type=range] { flex:1 1 5rem; min-width:0; accent-color:var(--on); }
-.slider-row .val { display:flex; align-items:baseline; gap:.2rem; }
-.lim { color:var(--weak); font-size:.75rem; font-variant-numeric:tabular-nums; }
-.val-input { width:4.2rem; font:inherit; font-weight:600; text-align:right; padding:.15rem .25rem; border:1px solid var(--border); border-radius:4px; background:transparent; color:var(--fg); }
-.val-suffix { color:var(--weak); }
-.val-suffix.pending { text-decoration:underline dashed; }
 .ctrl > .val { font-size:1.1rem; font-weight:600; }
 .kv { margin-top:.6rem; padding-top:.4rem; border-top:1px solid var(--border); }
 .kv > summary { color:var(--weak); font-weight:500; font-size:.75rem; letter-spacing:.05em; text-transform:uppercase; }
@@ -72,8 +59,6 @@ em { color:var(--weak); }
 .dial path.pending { stroke:var(--weak); stroke-dasharray:3 2; stroke-width:1.5; }
 .dial text.center { fill:var(--fg); font-size:9px; }
 .dial text.wl { fill:var(--weak); font-size:9px; pointer-events:none; }
-.dial-btns { margin-top:.1rem; }
-.dial-btns button { flex:0 1 auto; font-size:.75rem; padding:.15rem .45rem; }
 .dial circle.hub { fill:var(--card); stroke:var(--border); stroke-width:1.5; cursor:pointer; }
 .dial circle.hub:hover { fill:var(--hl); }
 .dial circle.hub[aria-pressed="true"] { fill:var(--on); stroke:var(--on); }
@@ -105,8 +90,6 @@ em { color:var(--weak); }
 .dials { row-gap:0; }
 .dials .ctrl { margin:-.1rem 0; }
 .dials img.model { margin:.5rem 0; }
-.room-slot { position:relative; flex:0 0 100%; height:0; }
-.room-slot .room { position:absolute; left:.5rem; top:0; transform:translateY(-50%); text-align:left; margin:0; }
 /* two columns when there is room: mode | target, picture across the middle, fan | vane */
 .dials { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(17.5rem, 100%), 1fr)); column-gap:.5rem; row-gap:0; justify-items:center; }
 .dials .ctrl { flex:none; width:100%; max-width:22rem; }

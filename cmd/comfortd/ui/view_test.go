@@ -94,3 +94,13 @@ func TestSplitGroupsSharedPrefixes(t *testing.T) {
 		t.Fatalf("groups %+v", groups)
 	}
 }
+
+func TestBuildUnitViewIncludesMhk2(t *testing.T) {
+	sn := officeSnap(t)
+	sn.Raw[store.EndpointMhk2] = json.RawMessage(`{"thermostatBattery":"ok"}`)
+	v := BuildUnitView(sn, nil, time.Date(2026, 11, 7, 12, 0, 30, 0, time.UTC), time.Minute, nil, CardControl{})
+	r, ok := findRow(v, store.EndpointMhk2, "thermostatBattery")
+	if !ok || r.Value != `"ok"` {
+		t.Fatalf("mhk2 row missing: %+v %v", r, ok)
+	}
+}

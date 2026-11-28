@@ -49,10 +49,11 @@ let
   # /metrics marks each reading it also pushed with pushed_<name>="true", so
   # the local store's scrape drops the copies it already has; any other
   # scraper keeps them.
+  listenTarget = "${lib.optionalString (lib.hasPrefix ":" cfg.listen) "127.0.0.1"}${cfg.listen}";
   scrapeJob = {
     job_name = cfg.prometheus.jobName;
     scrape_interval = cfg.prometheus.scrapeInterval;
-    static_configs = [ { targets = [ cfg.listen ]; } ];
+    static_configs = [ { targets = [ listenTarget ]; } ];
     metric_relabel_configs = lib.optional pushLocal {
       source_labels = [ "pushed_${cfg.prometheus.pushName}" ];
       regex = "true";

@@ -5,6 +5,9 @@ package control
 import (
 	"context"
 	"log/slog"
+	"strconv"
+
+	"github.com/hughobrien/comfortd/pkg/kumo"
 )
 
 // PrefsClient reads and writes the account preference that turns the Comfort
@@ -44,6 +47,14 @@ func (c *Controller) SetLimitsOn(ctx context.Context, slug string, on bool) erro
 	if !c.LimitsEnabled(slug) || c.o.Prefs == nil {
 		return ErrUnavailable
 	}
+	unlock, ctx, err := c.lockWrites(ctx, "__prefs__")
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	c.mu.Lock()
+	prev, prevKnown := c.limitsOn, c.limitsOnKnown
+	c.mu.Unlock()
 	sctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	if err := c.o.Prefs.SetMinMaxEnabled(sctx, on); err != nil {
@@ -53,6 +64,11 @@ func (c *Controller) SetLimitsOn(ctx context.Context, slug string, on bool) erro
 	c.mu.Lock()
 	c.limitsOn, c.limitsOnKnown = on, true
 	c.mu.Unlock()
+	oldStr := "null"
+	if prevKnown {
+		oldStr = strconv.FormatBool(prev)
+	}
+	c.record(slug, "preferences", kumo.MinMaxPreference, oldStr, strconv.FormatBool(on), "ui")
 	c.changedAll()
 	return nil
 }

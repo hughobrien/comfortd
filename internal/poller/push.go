@@ -39,6 +39,8 @@ type Push struct {
 	OnEventCount func(name string)
 
 	mu          sync.Mutex
+	wg          sync.WaitGroup
+	stopped     bool
 	ctx         context.Context
 	pendingHold map[string]*pendingHold
 	lastCatchUp time.Time
@@ -98,14 +100,18 @@ func (x *Push) OnState(up bool) {
 		return
 	}
 	x.mu.Lock()
-	run := time.Since(x.lastCatchUp) >= catchUpInterval
+	run := !x.stopped && x.ctx.Err() == nil && time.Since(x.lastCatchUp) >= catchUpInterval
 	if run {
 		x.lastCatchUp = time.Now()
+		x.wg.Add(1)
 	}
 	ctx := x.ctx
 	x.mu.Unlock()
 	if run {
-		go x.poll.PollOnce(ctx)
+		go func() {
+			defer x.wg.Done()
+			x.poll.PollOnce(ctx)
+		}()
 	}
 }
 
@@ -117,6 +123,14 @@ func (x *Push) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
+			x.mu.Lock()
+			x.stopped = true
+			for slug, ph := range x.pendingHold {
+				ph.timer.Stop()
+				delete(x.pendingHold, slug)
+			}
+			x.mu.Unlock()
+			x.wg.Wait()
 			return
 		case e := <-x.events:
 			x.handle(e)
@@ -173,6 +187,9 @@ func (x *Push) count(name string) {
 func (x *Push) queueHold(slug string, raw json.RawMessage) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
+	if x.stopped {
+		return
+	}
 	if ph := x.pendingHold[slug]; ph != nil {
 		ph.raw = raw
 		ph.timer.Reset(x.holdDebounce)
@@ -185,6 +202,10 @@ func (x *Push) queueHold(slug string, raw json.RawMessage) {
 
 func (x *Push) applyHold(slug string) {
 	x.mu.Lock()
+	if x.stopped {
+		x.mu.Unlock()
+		return
+	}
 	ph := x.pendingHold[slug]
 	delete(x.pendingHold, slug)
 	x.mu.Unlock()

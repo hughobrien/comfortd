@@ -33,11 +33,10 @@ type pushOptions struct {
 }
 
 type pushWiring struct {
-	Push    *poller.Push
-	Socket  *kumo.Socket
-	Source  *sourceTracker
-	Beat    func() time.Duration
-	missing func(slug string, fields []string)
+	Push   *poller.Push
+	Socket *kumo.Socket
+	Source *sourceTracker
+	Beat   func() time.Duration
 }
 
 // wirePush connects the Socket.IO feed to the store and starts its workers.

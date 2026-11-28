@@ -85,6 +85,12 @@
     if (svg) svg._drag = null;
   });
   document.addEventListener('keydown', (e) => {
+    const btn = e.target.closest && e.target.closest('.dial [role="button"]');
+    if (btn && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      return;
+    }
     const h = e.target.closest && e.target.closest('[data-handle]');
     if (!h) return;
     const svg = h.closest('svg.tdial'), step = num(svg, 'step');
