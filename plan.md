@@ -22,9 +22,9 @@ Design: `docs/superpowers/specs/2026-11-07-comfortd-design.md`. Each segment is 
 | 1 | `2026-11-07-s1-skeleton-deploy.md` | Kumo client, fake server, poller, `/v1` raw JSON, flake, module, CI, live on bigthink | nothing | [x] |
 | 2 | `2026-11-07-s2-explorer.md` | Change history, live explorer page | nothing | [x] |
 | 3 | `2026-11-07-s3-annotations-cards.md` | Field annotations, unknown-fields list, status cards | nothing | [x] |
-| 4 | `2026-11-07-s4-homekit-readonly.md` | Office in Home, read-only; reboot check | pairing, "No Response" check, reboot slot | [ ] |
-| 5 | `2026-11-07-s5-ui-controls.md` | Office controls in the web UI | agreeing the first live write | [ ] |
-| 6 | `2026-11-07-s6-homekit-controls.md` | Office controls in Home (MVP done) | schedule decision, trying it | [ ] |
+| 4 | `2026-11-07-s4-homekit-readonly.md` | Office in Home, read-only; reboot check | pairing, "No Response" check, reboot slot | [x] |
+| 5 | `2026-11-07-s5-ui-controls.md` | Office controls in the web UI | agreeing the first live write | [x] |
+| 6 | `2026-11-07-s6-homekit-controls.md` | Office controls in Home (MVP done) | schedule decision, trying it | [x] |
 | 7 | written when reached (recipe in the spec) | House; then one feature at a time | each probe | [ ] |
 
 Segments 1–3 can run back to back without Hugh. Segment 6 starts by reading the history gathered since segment 2; if cloud schedules revert changes, a schedule/hold segment goes first.
@@ -37,13 +37,10 @@ Segments 1–3 can run back to back without Hugh. Segment 6 starts by reading th
 
 **The agent deploys.** Hugh authorised the agent to run `nixos-rebuild` (2026-11-07). The loop:
 
-1. On the Mac, run tests with brew Go (`brew install go`; there is no Go or nix locally).
-2. Check the gate before pushing: rsync to bigthink and `nix build "path:$PWD#checks.x86_64-linux.gate"` with `TMPDIR` set to a directory that exists. `/` is an 8 GB tmpfs, and piping through `tail` hides the exit code.
-3. Push to `main`; the Forgejo gate must pass.
-4. In `~/.config/nixos` on bigthink, run `nix flake update comfortd` (this input only, so nixpkgs doesn't move). Commit.
-5. Run `sudo diff -r -x .git -x .claude -x .forgejo ~/.config/nixos /etc/nixos`. Hotfixes can live only in `/etc`; port them back first. If the diff shows anything unrelated, stop and ask.
-6. `sudo cp` the changed files to `/etc/nixos`, then rebuild (`doas nixos-rebuild switch`).
-7. Check the service and the UI. Only a reboot fully proves persistence and sandboxing, because `/` is ephemeral; rebooting needs Hugh's OK.
+1. Develop in a `cycle` worktree (`cycle start` / `cycle adhoc`) inside `nix develop`, and run `cycle test-fast` and `cycle test-slow`.
+2. Ship via `cycle commit`, `cycle merge`, and `cycle debrief`; the Forgejo Actions `checks.x86_64-linux.gate` must pass.
+3. Deploy to `bigthink` following the `bigthink-deploy` skill (`nixos-bigthink/.claude/skills/bigthink-deploy/SKILL.md`), updating only the `comfortd` flake input.
+4. Check the service (`journalctl -u comfortd`), `/v1/units`, and the UI. Only a reboot fully proves persistence and sandboxing, because `/` is ephemeral; rebooting needs Hugh's OK.
 
 comfortd's own `flake.lock` follows current nixos-unstable and may be updated freely (Hugh). Libraries: newest stable, with the `go` directive and templ version following that nixpkgs (see the spec).
 
@@ -202,3 +199,4 @@ Dropped for now: a LAN/local API check and capturing Comfort app traffic. Neithe
 - 2026-11-21: Code review, six issues fixed (23 to 28), merged, not yet deployed. Schedule, hold, away and limit writes take a per-unit lock and run detached from the browser request (`internal/control/writelock.go`); `ApplySchedule` re-reads the schedule under the lock before diffing. The pusher sends a Prometheus staleness marker for a series it stops pushing, so an old one-hot mode or fan series no longer reads 1. Discovery makes slugs unique and non-empty (only colliding or empty ones change); an unknown `-homekit-units` slug is logged and skipped, not exit 1. The limits form reads an unknown Min/Max preference before saving and refuses if it cannot. Picture fetch: https-only redirects, a 5 minute failure cache, no global lock. Module: assertions for HomeKit with no units and `openFirewall` with port 0 (the `module` check is not in the CI gate; evaluated by hand on bigthink). Open: issue 33, tests that flake under CI load (`TestDryThenCoolWithSetpoint` got a wider window; `TestSocketDeliversPushes` seen once).
 - 2026-11-21: Issue 33 fixed (PR 37, test code only, nothing to deploy). `TestDryThenCoolWithSetpoint` and `TestCoalescesBurst` run the controller on a frozen clock (`stepClock` via `Options.Now`), so the coalescing window opens only when the test releases it; the widened windows are gone. `TestSocketDeliversPushes` waits for the fake's subscription, not the connection, because the fake drops a push sent between connect and subscribe. Open, waiting on Hugh: 14 (hold decision), 6 (config-key probe).
 - 2026-11-21: Deployed comfortd 8b5e66f to bigthink (review fixes 23 to 28 and the issue 33 test fixes). Switch clean, service active, both units served, UI 200. Reboot check not done.
+- 2026-11-27: Repo review quick fixes: added `mhk2` to UI Raw data, serialized/detached `SetLimitsOn` with history logging and hid empty limit sliders, tracked escaped goroutines (`RefreshPrefs`, `PollOnce`, `Kick`, `httpSrv.Shutdown`) and stopped hold debounce timers on shutdown, passed `now` to `WithAdapterHold` in `Metrics.Update`, stopped notifying `history.Log` subscribers on failed writes, added `Enter`/`Space` keyboard activation on SVG dial buttons, consolidated atomic file writes onto `fsutil.WriteFileAtomic`, cleaned up `pushWiring.missing` and dead CSS, handled `:port` listen targets in `nix/module.nix`, and updated `AGENTS.md` / `plan.md`.

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/hughobrien/comfortd/cmd/comfortd/ui"
+	"github.com/hughobrien/comfortd/internal/fsutil"
 )
 
 const (
@@ -135,19 +136,7 @@ func (c *imageCache) fetch(url, path string) ([]byte, error) {
 	if err := os.MkdirAll(c.dir, 0o700); err != nil {
 		return nil, err
 	}
-	tmp, err := os.CreateTemp(c.dir, ".img-*")
-	if err != nil {
-		return nil, err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		return nil, err
-	}
-	if err := tmp.Close(); err != nil {
-		return nil, err
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err := fsutil.WriteFileAtomic(path, b); err != nil {
 		return nil, err
 	}
 	return b, nil

@@ -176,7 +176,7 @@ func (m *Metrics) Update(st *store.Store, now time.Time, interval time.Duration)
 			m.rssi.WithLabelValues(u).Set(*dev.Rssi)
 		}
 		if z := s.Zone; z != nil {
-			zz, _ := z.WithAdapterHold(time.Now())
+			zz, _ := z.WithAdapterHold(now)
 			m.hold.WithLabelValues(u).Set(b2f(zz.HoldEnabled))
 			m.scheduleActive.WithLabelValues(u).Set(b2f(z.HasActiveSchedule))
 		}

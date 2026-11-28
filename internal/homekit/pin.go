@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/brutella/hap"
+	"github.com/hughobrien/comfortd/internal/fsutil"
 )
 
 const pinFile = "pin.txt"
@@ -30,7 +31,7 @@ func LoadOrGeneratePin(stateDir string) (string, error) {
 	if err := os.MkdirAll(stateDir, 0o700); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(path, []byte(pin+"\n"), 0o600); err != nil {
+	if err := fsutil.WriteFileAtomic(path, []byte(pin+"\n")); err != nil {
 		return "", err
 	}
 	return pin, nil

@@ -91,6 +91,7 @@ func (l *Log) openFile() error {
 func (l *Log) Append(recs ...Record) error {
 	l.mu.Lock()
 	var errs []error
+	var written []Record
 	for _, r := range recs {
 		b, err := json.Marshal(r)
 		if err != nil {
@@ -109,6 +110,7 @@ func (l *Log) Append(recs ...Record) error {
 			errs = append(errs, err)
 			continue
 		}
+		written = append(written, r)
 		l.recent = append(l.recent, r)
 		if len(l.recent) > keep {
 			l.recent = l.recent[1:]
@@ -116,7 +118,7 @@ func (l *Log) Append(recs ...Record) error {
 	}
 	subs := slices.Clone(l.subs)
 	l.mu.Unlock()
-	for _, r := range recs {
+	for _, r := range written {
 		for _, fn := range subs {
 			fn(r)
 		}

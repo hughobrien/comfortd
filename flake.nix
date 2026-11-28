@@ -238,6 +238,13 @@
             };
             openFirewall = true;
           }) == [ ];
+        assert
+          (job
+            (moduleSystem {
+              services.victoriametrics.enable = true;
+              services.comfortd.listen = ":9879";
+            }).config.services.victoriametrics.prometheusConfig.scrape_configs
+          ).static_configs == [ { targets = [ "127.0.0.1:9879" ]; } ];
         vm.systemd.units."comfortd.service".unit;
 
       moduleCheckDir =

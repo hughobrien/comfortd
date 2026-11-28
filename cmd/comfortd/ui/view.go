@@ -81,7 +81,7 @@ type UnitView struct {
 	Unknown            []Row // device and zone rows with no annotation, excluding noisy ones
 }
 
-var endpointOrder = []string{store.EndpointZone, store.EndpointDevice, store.EndpointProfile, store.EndpointStatus, store.EndpointSensor}
+var endpointOrder = []string{store.EndpointZone, store.EndpointDevice, store.EndpointProfile, store.EndpointStatus, store.EndpointMhk2, store.EndpointSensor}
 
 var noisy = map[string]bool{"updatedAt": true, "lastStatusChangeAt": true, "rssi": true, "routerRssi": true, "lastUpdated": true}
 

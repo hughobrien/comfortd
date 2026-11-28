@@ -29,6 +29,7 @@ type Poller struct {
 	KickNeeded func() bool
 
 	mu        sync.Mutex
+	wg        sync.WaitGroup
 	ctx       context.Context
 	connected func() bool   // socket state, nil = no socket
 	backstop  time.Duration // full-poll interval while the socket is up
@@ -257,6 +258,7 @@ func (p *Poller) PollSchedule(ctx context.Context) {
 
 // Run polls until ctx is done.
 func (p *Poller) Run(ctx context.Context) error {
+	defer p.wg.Wait()
 	p.mu.Lock()
 	p.ctx = ctx
 	p.mu.Unlock()
@@ -324,7 +326,7 @@ func (p *Poller) Kick(slug string) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	go func() {
+	p.wg.Go(func() {
 		var elapsed time.Duration
 		for _, d := range p.kickDelays {
 			select {
@@ -335,5 +337,5 @@ func (p *Poller) Kick(slug string) {
 			elapsed = d
 			p.pollDevice(ctx, *unit)
 		}
-	}()
+	})
 }

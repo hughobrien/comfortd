@@ -162,3 +162,16 @@ func TestAppendRecoversAfterFailedRotation(t *testing.T) {
 		t.Fatalf("nothing written: %v", err)
 	}
 }
+
+func TestFailedAppendDoesNotNotifySubscribers(t *testing.T) {
+	l, _ := open(t, DefaultMaxBytes)
+	var n int
+	l.Subscribe(func(Record) { n++ })
+	l.Close()
+	if err := l.Append(rec("office", 0)); err == nil {
+		t.Fatal("expected error appending to closed log")
+	}
+	if n != 0 {
+		t.Fatalf("subscriber notified %d times on failed append", n)
+	}
+}
