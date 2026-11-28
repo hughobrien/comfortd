@@ -216,7 +216,7 @@ Hugh read the ranges in the Comfort app on House with its setpoint-limit setting
 | House, limit off | 19.5 / 28 | 19.5 to 30 | 10 to 28 |
 | Office | 16 / 31 | 16 to 31 | 10 to 31 |
 
-House's profile is cool 19 to 30, heat 10 to 28, auto 19 to 28; Office's is cool 16 to 31, heat 10 to 31. The rule that fits every row: **cool floor = max(profile min, status min); heat ceiling = min(profile max, status max); the other ends are the profile's.** (Auto: narrowed on both ends, a conservative guess; not read in the app.) The status endpoint is the source that follows the app setting (it read 19.5/28 within seconds of the setting being turned off); the pushed `adapter_update` was seconds late and did not repeat, so comfortd refreshes status itself, on every backstop poll.
+House's profile is cool 19 to 30, heat 10 to 28, auto 19 to 28; Office's is cool 16 to 31, heat 10 to 31. The rule that fits every row: **cool floor = max(profile min, status min); heat ceiling = min(profile max, status max); the other ends are the profile's.** (Auto: narrowed on both ends, a conservative guess; not read in the app.) The status endpoint is the source that follows the app setting (it read 19.5/28 within seconds of the setting being turned off); the pushed `adapter_update` was seconds late and did not repeat, so comfortd refreshes status itself, on its hourly metadata poll.
 
 ## Writing the Min/Max setpoints (iOS 3.6.0 decompile; **tested on House 2026-11-18, Hugh agreed**)
 

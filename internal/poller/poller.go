@@ -21,6 +21,7 @@ type Poller struct {
 	OnStatus   func(ctx context.Context) // called after each PollStatus (the account preferences ride along)
 	st         *store.Store
 	interval   time.Duration
+	metaEvery  time.Duration
 	slowEvery  time.Duration
 	kickDelays []time.Duration
 
@@ -32,7 +33,7 @@ type Poller struct {
 	wg        sync.WaitGroup
 	ctx       context.Context
 	connected func() bool   // socket state, nil = no socket
-	backstop  time.Duration // full-poll interval while the socket is up
+	backstop  time.Duration // PollOnce interval while the socket is up
 	lastFull  time.Time
 	wake      chan struct{}
 }
@@ -40,6 +41,7 @@ type Poller struct {
 func New(api API, st *store.Store, interval time.Duration) *Poller {
 	return &Poller{
 		api: api, st: st, interval: interval,
+		metaEvery:  time.Hour,
 		slowEvery:  6 * time.Hour,
 		kickDelays: []time.Duration{3 * time.Second, 8 * time.Second, 15 * time.Second},
 		wake:       make(chan struct{}, 1),
@@ -66,8 +68,8 @@ func (p *Poller) pollDevice(ctx context.Context, u store.Unit) {
 }
 
 // UseSocket tells the poller a push socket is feeding the store: while
-// connected() is true it polls every backstop (and also refreshes the MHK2,
-// sensor and schedule each time); otherwise at its normal interval.
+// connected() is true it runs PollOnce every backstop; otherwise at its normal
+// interval.
 func (p *Poller) UseSocket(connected func() bool, backstop time.Duration) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -133,6 +135,13 @@ func (p *Poller) PollSlow(ctx context.Context) {
 			raw, err := p.api.Get(ctx, "/devices/"+u.Serial+"/"+ep)
 			p.record(u.Slug, ep, raw, err)
 		}
+	}
+}
+
+func (p *Poller) pollProfile(ctx context.Context) {
+	for _, u := range p.st.Units() {
+		raw, err := p.api.Get(ctx, "/devices/"+u.Serial+"/"+store.EndpointProfile)
+		p.record(u.Slug, store.EndpointProfile, raw, err)
 	}
 }
 
@@ -269,6 +278,8 @@ func (p *Poller) Run(ctx context.Context) error {
 	p.PollMhk2(ctx)
 	p.PollSchedule(ctx)
 	p.PollOnce(ctx) // again, so the first view has the profile
+	meta := time.NewTicker(p.metaEvery)
+	defer meta.Stop()
 	slow := time.NewTicker(p.slowEvery)
 	defer slow.Stop()
 	for {
@@ -289,18 +300,15 @@ func (p *Poller) Run(ctx context.Context) error {
 			timer.Stop()
 		case <-timer.C:
 			p.PollOnce(ctx)
-			if up { // the push feed does not cover these, so the backstop does
-				p.PollStatus(ctx)
-				p.PollMhk2(ctx)
-				p.PollSensor(ctx)
-				p.PollSchedule(ctx)
-			}
+		case <-meta.C:
+			timer.Stop()
+			p.PollStatus(ctx)
+			p.PollMhk2(ctx)
+			p.PollSensor(ctx)
+			p.PollSchedule(ctx)
 		case <-slow.C:
 			timer.Stop()
-			p.PollSlow(ctx)
-			p.PollSensor(ctx)
-			p.PollMhk2(ctx)
-			p.PollSchedule(ctx)
+			p.pollProfile(ctx)
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -264,3 +265,31 @@ type atomicBool struct {
 
 func (a *atomicBool) set()      { a.mu.Lock(); a.v = true; a.mu.Unlock() }
 func (a *atomicBool) get() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.v }
+
+func TestBackstopOnlyPollsZonesAndDevices(t *testing.T) {
+	srv, _, p := newPoller(t)
+	p.metaEvery = time.Hour
+	p.slowEvery = time.Hour
+	var onStatus atomic.Int32
+	p.OnStatus = func(context.Context) { onStatus.Add(1) }
+	p.UseSocket(func() bool { return true }, 20*time.Millisecond)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { p.Run(ctx); close(done) }()
+	waitUntil(t, func() bool { return srv.Requests("/devices/"+kumotest.OfficeSerial) >= 5 })
+	cancel()
+	<-done
+	for _, path := range []string{
+		"/devices/" + kumotest.OfficeSerial + "/status",
+		"/devices/" + kumotest.HouseSerial + "/mhk2",
+		"/v4/sites/" + kumotest.SiteID + "/schedule-seasons",
+		"/devices/" + kumotest.OfficeSerial + "/profile",
+	} {
+		if got := srv.Requests(path); got != 1 {
+			t.Fatalf("%s requests = %d, want 1 (startup only)", path, got)
+		}
+	}
+	if got := onStatus.Load(); got != 0 {
+		t.Fatalf("OnStatus calls = %d, want 0", got)
+	}
+}
