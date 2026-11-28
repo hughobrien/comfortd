@@ -118,12 +118,10 @@ in
 
     backstop = lib.mkOption {
       type = lib.types.str;
-      default = "2m";
+      default = "15m";
       description = ''
-        How often to do a full poll while the Comfort app's push socket is
-        connected (the socket delivers changes; this catches anything missed).
-        Starts at the poll interval's order of size while the socket is proven;
-        the long-run value is 15m.
+        How often to poll zones and devices while the Comfort app's push socket
+        is connected (the socket delivers changes; this catches anything missed).
       '';
     };
 

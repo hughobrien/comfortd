@@ -253,6 +253,7 @@
               interfaces = [ "lan" ];
             };
           }).config.systemd.services.comfortd.serviceConfig.ExecStart;
+        assert vm.services.comfortd.backstop == "15m";
         vm.systemd.units."comfortd.service".unit;
 
       moduleCheckDir =

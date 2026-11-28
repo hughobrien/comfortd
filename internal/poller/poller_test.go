@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -219,5 +220,62 @@ func TestPollStatusRefreshesOnlyStatus(t *testing.T) {
 	sn, _ := st.Get("house")
 	if sn.Raw[store.EndpointStatus] == nil {
 		t.Fatal("status not stored")
+	}
+}
+
+func TestMetaTickPollsStatusMhk2SensorSchedule(t *testing.T) {
+	srv, _, p := newPoller(t)
+	p.interval = time.Hour
+	p.metaEvery = 20 * time.Millisecond
+	p.slowEvery = time.Hour
+	var onStatus atomic.Int32
+	p.OnStatus = func(context.Context) { onStatus.Add(1) }
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { p.Run(ctx); close(done) }()
+	waitUntil(t, func() bool {
+		return onStatus.Load() >= 2 && srv.Requests("/v4/sites/"+kumotest.SiteID+"/schedule-seasons") >= 3
+	})
+	cancel()
+	<-done
+	for _, path := range []string{
+		"/devices/" + kumotest.OfficeSerial + "/status",
+		"/devices/" + kumotest.HouseSerial + "/mhk2",
+		"/v4/sites/" + kumotest.SiteID + "/schedule-seasons",
+	} {
+		if got := srv.Requests(path); got < 3 {
+			t.Fatalf("%s requests = %d, want >= 3", path, got)
+		}
+	}
+	if got := onStatus.Load(); got < 2 {
+		t.Fatalf("OnStatus calls = %d, want >= 2", got)
+	}
+	if got := srv.Requests("/devices/" + kumotest.OfficeSerial + "/profile"); got != 1 {
+		t.Fatalf("profile requests = %d, want 1", got)
+	}
+}
+
+func TestSlowTickPollsProfileOnly(t *testing.T) {
+	srv, _, p := newPoller(t)
+	p.interval = time.Hour
+	p.metaEvery = time.Hour
+	p.slowEvery = 20 * time.Millisecond
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { p.Run(ctx); close(done) }()
+	waitUntil(t, func() bool { return srv.Requests("/devices/"+kumotest.OfficeSerial+"/profile") >= 3 })
+	cancel()
+	<-done
+	if got := srv.Requests("/devices/" + kumotest.OfficeSerial + "/profile"); got < 3 {
+		t.Fatalf("profile requests = %d, want >= 3", got)
+	}
+	for _, path := range []string{
+		"/devices/" + kumotest.OfficeSerial + "/status",
+		"/devices/" + kumotest.HouseSerial + "/mhk2",
+		"/v4/sites/" + kumotest.SiteID + "/schedule-seasons",
+	} {
+		if got := srv.Requests(path); got != 1 {
+			t.Fatalf("%s requests = %d, want 1", path, got)
+		}
 	}
 }

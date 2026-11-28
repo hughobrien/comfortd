@@ -115,7 +115,7 @@ pairing code is shown at `/homekit`.
 |---|---|---|
 | `listen` | `"127.0.0.1:9879"` | web UI, API and `/metrics` |
 | `credentialsFile` | (required) | Comfort account file |
-| `pollInterval`, `backstop` | `"60s"`, `"2m"` | Go durations |
+| `pollInterval`, `backstop` | `"60s"`, `"15m"` | Go durations |
 | `homekit.enable`, `.units`, `.port` | `false`, `[ ]`, `0` | units to expose to HomeKit; port 0 picks one |
 | `inactiveUnits` | `[ ]` | units shown as a blank placeholder in the web UI |
 | `push.<name>.url` | `{ }` | more remote write targets; their hosts' scrapes should drop `pushed_<name>` |

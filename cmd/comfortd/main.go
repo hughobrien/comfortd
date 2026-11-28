@@ -85,7 +85,7 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 	interval := fs.Duration("poll-interval", 60*time.Second, "poll interval")
 	noSocket := fs.Bool("no-socket", false, "do not use the Comfort app's push socket; poll at -poll-interval only")
 	socketURL := fs.String("socket-url", envOr("socket-url", kumo.DefaultSocketURL), "Socket.IO push server URL")
-	backstop := fs.Duration("backstop", 15*time.Minute, "full poll interval while the push socket is connected")
+	backstop := fs.Duration("backstop", 15*time.Minute, "zone and device poll interval while the push socket is connected")
 	fake := fs.Bool("fake", false, "run against an in-process fake Kumo server")
 	hapPort := fs.Int("hap-port", 0, "HomeKit (HAP) TCP port; 0 = ephemeral")
 	hapIfaces := fs.String("hap-ifaces", envOr("hap-ifaces", ""), "comma-separated network interfaces for HomeKit mDNS; empty = all")
