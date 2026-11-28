@@ -24,7 +24,7 @@ HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditione
 - Tests: `nix develop -c go test ./...` and `nix develop -c go test -race ./...`.
 - Run fake daemon locally: `nix develop -c go run ./cmd/comfortd -fake -state-dir /tmp/comfortd-dev` (UI at <http://127.0.0.1:9879/>).
 - Templates: `nix run .#generate` (runs `templ generate`), then commit the `*_templ.go` files.
-- `cycle` workflow: `cycle start <normal|hard> <issue...>` or `cycle adhoc <normal|hard> <file>`, `cycle test-fast`, `cycle test-slow`, `cycle commit <file>`, `cycle merge`, `cycle debrief <file>`.
+- `cycle` workflow: `cycle start <normal|hard> <issue...>` or `cycle adhoc <normal|hard> <file>`, `cycle test-fast`, `cycle test-slow`, `cycle commit <file>`, `cycle merge`, `cycle debrief <file>`. Shared Forge rules (`cycle`, Nix, CI) live in the global `forge` skill (`ci/.claude/skills/forge/SKILL.md`).
 - CI gate: Forgejo Actions runs `checks.x86_64-linux.gate` (`ci.lib.lint`, `go vet`, `gofmt`, `go test`, `go test -race`, `templ` drift check, and the NixOS `module` check). Inspect CI failures via `cycle errors <pr>` (never SSH to `bigthink` to debug CI).
 - Live daemon: `ssh bigthink curl -s http://127.0.0.1:9879/v1/units`; <https://comfortd.wg/>; `journalctl -u comfortd`.
 
