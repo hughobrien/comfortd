@@ -245,7 +245,7 @@
               services.comfortd.listen = ":9879";
             }).config.services.victoriametrics.prometheusConfig.scrape_configs
           ).static_configs == [ { targets = [ "127.0.0.1:9879" ]; } ];
-        assert lib.hasInfix "--hap-ifaces 'lan'"
+        assert lib.hasInfix "--hap-ifaces lan"
           (moduleSystem {
             services.comfortd.homekit = {
               enable = true;
