@@ -88,6 +88,7 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 	backstop := fs.Duration("backstop", 15*time.Minute, "full poll interval while the push socket is connected")
 	fake := fs.Bool("fake", false, "run against an in-process fake Kumo server")
 	hapPort := fs.Int("hap-port", 0, "HomeKit (HAP) TCP port; 0 = ephemeral")
+	hapIfaces := fs.String("hap-ifaces", envOr("hap-ifaces", ""), "comma-separated network interfaces for HomeKit mDNS; empty = all")
 	hkUnits := fs.String("homekit-units", envOr("homekit-units", ""), "comma-separated unit slugs to expose to HomeKit; empty = HomeKit off")
 	inactive := fs.String("inactive-units", envOr("inactive-units", ""), "comma-separated unit slugs shown as a blank placeholder in the web UI (the API still lists them)")
 	bridgeName := fs.String("bridge-name", "comfortd", "HomeKit bridge name")
@@ -220,7 +221,7 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 			force[s] = true
 		}
 		bridge, err = homekit.New(homekit.Options{
-			StateDir: *stateDir, BridgeName: *bridgeName, Version: version, Port: *hapPort,
+			StateDir: *stateDir, BridgeName: *bridgeName, Version: version, Port: *hapPort, Ifaces: splitList(*hapIfaces),
 			Units: hkSel, Snapshot: st.Get, Control: ctl, Interval: *interval, Beat: beat, Now: time.Now, ForceStale: force,
 		})
 		if err != nil {

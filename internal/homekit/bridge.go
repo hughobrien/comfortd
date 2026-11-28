@@ -48,6 +48,7 @@ var allowedTargets = []int{TargetAuto, TargetHeat, TargetCool}
 type Options struct {
 	StateDir, BridgeName, Version string
 	Port                          int
+	Ifaces                        []string
 	Units                         []store.Unit // only the units to expose
 	Snapshot                      func(slug string) (store.Snapshot, bool)
 	Interval                      time.Duration        // poll interval, for staleness
@@ -123,6 +124,7 @@ func New(o Options) (*Bridge, error) {
 	}
 	srv.Pin = pin
 	srv.Addr = ":" + strconv.Itoa(o.Port)
+	srv.Ifaces = o.Ifaces
 	b.server = srv
 	for _, ua := range b.units {
 		b.Sync(ua.unit.Slug)
