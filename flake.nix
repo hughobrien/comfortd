@@ -55,7 +55,7 @@
             src = ./.;
             # When go.mod/go.sum change, set this to
             # pkgs.lib.fakeHash, run the gate build, and paste the `got:` hash.
-            vendorHash = "sha256-2ZNZBeZY688ZM/cIsUF3lcyAzbACXayNDREy5UNOMag=";
+            vendorHash = "sha256-83VQsyb89ZmVV1vepC8rcoyxGRweQmPmKtXPDEedLIE=";
             subPackages = [ "cmd/comfortd" ];
             ldflags = [
               "-s"
@@ -245,6 +245,14 @@
               services.comfortd.listen = ":9879";
             }).config.services.victoriametrics.prometheusConfig.scrape_configs
           ).static_configs == [ { targets = [ "127.0.0.1:9879" ]; } ];
+        assert lib.hasInfix "--hap-ifaces lan"
+          (moduleSystem {
+            services.comfortd.homekit = {
+              enable = true;
+              units = [ "office" ];
+              interfaces = [ "lan" ];
+            };
+          }).config.systemd.services.comfortd.serviceConfig.ExecStart;
         vm.systemd.units."comfortd.service".unit;
 
       moduleCheckDir =

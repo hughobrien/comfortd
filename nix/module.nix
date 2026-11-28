@@ -143,6 +143,11 @@ in
         default = [ ];
         description = "Unit slugs to expose to HomeKit.";
       };
+      interfaces = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "Optional list of network interface names to restrict HomeKit mDNS to.";
+      };
     };
 
     push = lib.mkOption {
@@ -267,6 +272,10 @@ in
             (toString cfg.homekit.port)
             "--homekit-units"
             (lib.escapeShellArg (lib.concatStringsSep "," cfg.homekit.units))
+          ]
+          ++ lib.optionals (cfg.homekit.enable && cfg.homekit.interfaces != [ ]) [
+            "--hap-ifaces"
+            (lib.escapeShellArg (lib.concatStringsSep "," cfg.homekit.interfaces))
           ]
           ++ map lib.escapeShellArg cfg.extraArgs
         );
