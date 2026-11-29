@@ -69,6 +69,25 @@ func splitList(s string) []string {
 	return out
 }
 
+// envDuration overrides *dst with the positive duration in env var name. An
+// unset or empty variable leaves *dst alone; an unparseable or non-positive
+// value is an error naming the variable and the value.
+func envDuration(name string, dst *time.Duration) error {
+	v := os.Getenv(name)
+	if v == "" {
+		return nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return fmt.Errorf("%s=%q: %w", name, v, err)
+	}
+	if d <= 0 {
+		return fmt.Errorf("%s=%q: must be greater than 0", name, v)
+	}
+	*dst = d
+	return nil
+}
+
 func run(args []string, stdout io.Writer) int {
 	return runContext(context.Background(), args, stdout, nil)
 }
@@ -96,14 +115,13 @@ func runContext(ctx context.Context, args []string, stdout io.Writer, ready func
 	fs.Var(&targets, "push", "name=url of a remote write receiver (VictoriaMetrics, or Prometheus with its receiver on) to push unit state to; repeat for more. /metrics serves it either way, labelled pushed_<name>=\"true\" for the receiver's own scrape to drop")
 	job := fs.String("job", envOr("job", "comfortd"), "job label on pushed series")
 	forceStale := fs.String("force-stale", "", "debug: comma-separated unit slugs HomeKit treats as stale (to check \"No Response\")")
-	if v := os.Getenv("COMFORTD_POLL_INTERVAL"); v != "" {
-		if d, err := time.ParseDuration(v); err == nil {
-			*interval = d
-		}
-	}
-	if v := os.Getenv("COMFORTD_BACKSTOP"); v != "" {
-		if d, err := time.ParseDuration(v); err == nil {
-			*backstop = d
+	for _, e := range []struct {
+		name string
+		dst  *time.Duration
+	}{{"COMFORTD_POLL_INTERVAL", interval}, {"COMFORTD_BACKSTOP", backstop}} {
+		if err := envDuration(e.name, e.dst); err != nil {
+			fmt.Fprintln(os.Stderr, "comfortd:", err)
+			return 2
 		}
 	}
 	if err := fs.Parse(args); err != nil {
