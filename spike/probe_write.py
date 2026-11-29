@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """THROWAWAY phase-0 write probe. Sets Office spHeat and polls state.
 
-    { read -r u; read -r p; KUMO_USER=$u KUMO_PASS=$p python3 -I spike/probe_write.py 21; } < comfort
+{ read -r u; read -r p; KUMO_USER=$u KUMO_PASS=$p python3 -I spike/probe_write.py 21; } < comfort
 """
+
 import json
 import os
 import sys
@@ -31,7 +32,9 @@ def call(method, path, token=None, body=None):
 
 def snap(d):
     rv = d.get("realValues") or {}
-    return {k: d.get(k) for k in ("power", "operationMode", "spHeat", "spCool", "roomTemp", "updatedAt")} | {"realValues": rv}
+    return {k: d.get(k) for k in ("power", "operationMode", "spHeat", "spCool", "roomTemp", "updatedAt")} | {
+        "realValues": rv
+    }
 
 
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "probe_log.jsonl")
@@ -45,7 +48,11 @@ def log(**rec):
 
 def main():
     commands = json.loads(sys.argv[1])  # e.g. '{"operationMode":"vent"}'
-    _, login = call("POST", "/login", body={"username": os.environ["KUMO_USER"], "password": os.environ["KUMO_PASS"], "appVersion": VER})
+    _, login = call(
+        "POST",
+        "/login",
+        body={"username": os.environ["KUMO_USER"], "password": os.environ["KUMO_PASS"], "appVersion": VER},
+    )
     tok = login["token"]["access"]
     _, sites = call("GET", "/sites/", tok)
     _, zones = call("GET", f"/sites/{sites[0]['id']}/zones", tok)

@@ -8,6 +8,7 @@ written to disk. Output goes to spike/out/ (gitignore it); tokens are not saved.
     read -rs KUMO_PASS; export KUMO_PASS
     python3 -I spike/dump.py
 """
+
 import json
 import os
 import pathlib

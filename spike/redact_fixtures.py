@@ -1,17 +1,26 @@
 """Write redacted Kumo fixtures from spike/out into testdata/kumo. Usage: redact.py SRC DST"""
-import json, re, sys
+
+import json
+import re
+import sys
 from pathlib import Path
 
 src, dst = Path(sys.argv[1]), Path(sys.argv[2])
 dst.mkdir(parents=True, exist_ok=True)
 
-load = lambda p: json.loads((src / p).read_text())["data"]
+
+def load(p):
+    return json.loads((src / p).read_text())["data"]
+
+
 sites = load("sites.json")
 site_id = sites[0]["id"]
 zones = load(f"zones_{site_id}.json")
 serial_of = {z["name"]: z["adapter"]["deviceSerial"] for z in zones}
 
 mapping, counts = {}, {}
+
+
 def fake(kind, real):
     if real not in mapping:
         counts[kind] = n = counts.get(kind, 0) + 1
@@ -21,11 +30,13 @@ def fake(kind, real):
         }[kind]
     return mapping[real]
 
+
 for name in ("Office", "House"):
     fake("serial", serial_of[name])
 
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 SECRET_KEYS = {"mac": "00:00:00:00:00:00", "mak": "REDACTED", "baseMAK": None, "routerSsid": "REDACTED"}
+
 
 def scrub(v, key=None):
     if isinstance(v, dict):
@@ -45,10 +56,12 @@ def scrub(v, key=None):
         return "Home"
     return v
 
+
 def out(name, obj):
     obj = scrub(obj)
     # also scrub dict keys that are uuids (none expected in these files)
     (dst / name).write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+
 
 out("sites.json", sites)
 out("zones.json", zones)
@@ -61,9 +74,14 @@ for name in ("Office", "House"):
     out(f"sensor_{low}_404.json", load(f"device_{s}_sensor.json"))
 
 # Login response shape only: real tokens and profile are never stored.
-(dst / "login.json").write_text(json.dumps(
-    {"token": {"access": "test-access-token", "refresh": "test-refresh-token"},
-     "username": "user@example.com"}, indent=2) + "\n")
-(dst / "refresh.json").write_text(json.dumps(
-    {"access": "test-access-token-2", "refresh": "test-refresh-token-2"}, indent=2) + "\n")
+(dst / "login.json").write_text(
+    json.dumps(
+        {"token": {"access": "test-access-token", "refresh": "test-refresh-token"}, "username": "user@example.com"},
+        indent=2,
+    )
+    + "\n"
+)
+(dst / "refresh.json").write_text(
+    json.dumps({"access": "test-access-token-2", "refresh": "test-refresh-token-2"}, indent=2) + "\n"
+)
 print("wrote", sorted(p.name for p in dst.iterdir()))

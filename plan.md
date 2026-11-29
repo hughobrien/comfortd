@@ -76,7 +76,7 @@ Dropped for now: a LAN/local API check and capturing Comfort app traffic. Neithe
 
 ## References
 
-- `../breezyd`: closest structural model (daemon, `pkg/`, `/v1`, templ + datastar UI, in-process HAP, fake device, justfile, Nix module, snapshot-and-diff reverse engineering).
+- `../breezyd`: closest structural model (daemon, `pkg/`, `/v1`, templ + datastar UI, in-process HAP, fake device, Nix module, snapshot-and-diff reverse engineering).
 - `../keylight-hap`: smallest HAP + Nix module + gate example.
 - `../btplayer`: reference for keeping the page small.
 - `../comfort_HA`: prior reverse engineering. Verify, don't trust. Its `hvac_action` is mode-derived (heat mode = "heating"), which we copy.

@@ -3,7 +3,7 @@
 
   inputs = {
     ci.url = "git+https://forgejo.wg/hughobrien/ci.git?ref=main";
-    nixpkgs.follows = "ci/nixpkgs";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =
@@ -179,8 +179,8 @@
         };
     in
     ci.lib.repo {
-      inherit self;
-      lintArgs.markdownExclude = [ "docs/superpowers" ];
+      inherit self nixpkgs;
+      lintArgs.exclude = [ "docs/superpowers" ];
       packages =
         p:
         [
@@ -198,11 +198,6 @@
           goPkg = comfortd-pkg (pkgsFor p.stdenv.hostPlatform.system);
         in
         {
-          gofmt = {
-            command = "drift=$(gofmt -l . | grep -v '^vendor/' || true); [ -z \"$drift\" ] || { echo \"gofmt drift: $drift\"; exit 1; }";
-            quick = true;
-            inBuildOf = goPkg;
-          };
           vet = {
             command = "go vet ./...";
             quick = true;
