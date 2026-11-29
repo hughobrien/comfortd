@@ -130,9 +130,9 @@ pairing code is shown at `/homekit`.
 
 ```sh
 nix develop -c go test ./...
-cycle test-fast
-cycle test-slow
 ```
+
+Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
 
 ## License
 

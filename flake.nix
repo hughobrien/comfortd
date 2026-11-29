@@ -13,12 +13,7 @@
       ci,
     }:
     let
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-        "aarch64-darwin"
-      ];
-      forAllSystems = nixpkgs.lib.genAttrs systems;
+      forAllSystems = nixpkgs.lib.genAttrs ci.lib.systems;
 
       # nixpkgs lags templ; keep this in step with the templ version in go.mod
       # (the *_templ.go files and the drift check use it). Drop when nixpkgs catches up.
@@ -39,127 +34,38 @@
             };
       };
 
-      perSystem = forAllSystems (
+      pkgsFor =
         system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = [ templOverlay ];
-          };
-          ciLib = ci.lib.forSystem system;
-          version = "0.1.0";
+        import nixpkgs {
+          inherit system;
+          overlays = [ templOverlay ];
+        };
 
-          comfortd-pkg = pkgs.buildGo127Module {
-            pname = "comfortd";
-            inherit version;
-            src = ./.;
-            # When go.mod/go.sum change, set this to
-            # pkgs.lib.fakeHash, run the gate build, and paste the `got:` hash.
-            vendorHash = "sha256-83VQsyb89ZmVV1vepC8rcoyxGRweQmPmKtXPDEedLIE=";
-            subPackages = [ "cmd/comfortd" ];
-            ldflags = [
-              "-s"
-              "-w"
-              "-X main.version=${version}"
-            ];
-            doCheck = true;
-            meta = {
-              description = "HomeKit bridge and web UI for Mitsubishi Comfort air conditioners";
-              license = pkgs.lib.licenses.gpl3Plus;
-              platforms = pkgs.lib.platforms.unix;
-              mainProgram = "comfortd";
-            };
-          };
+      version = "0.1.0";
 
-          generateApp = pkgs.writeShellApplication {
-            name = "comfortd-generate";
-            runtimeInputs = [ pkgs.templ ];
-            text = ''
-              exec templ generate "$@"
-            '';
-            derivationArgs.meta = {
-              description = "Regenerate *_templ.go files from cmd/comfortd/ui/templates";
-              mainProgram = "comfortd-generate";
-            };
+      comfortd-pkg =
+        pkgs:
+        pkgs.buildGo127Module {
+          pname = "comfortd";
+          inherit version;
+          src = ./.;
+          # When go.mod/go.sum change, set this to
+          # pkgs.lib.fakeHash, run the gate build, and paste the `got:` hash.
+          vendorHash = "sha256-83VQsyb89ZmVV1vepC8rcoyxGRweQmPmKtXPDEedLIE=";
+          subPackages = [ "cmd/comfortd" ];
+          ldflags = [
+            "-s"
+            "-w"
+            "-X main.version=${version}"
+          ];
+          doCheck = true;
+          meta = {
+            description = "HomeKit bridge and web UI for Mitsubishi Comfort air conditioners";
+            license = pkgs.lib.licenses.gpl3Plus;
+            platforms = pkgs.lib.platforms.unix;
+            mainProgram = "comfortd";
           };
-
-          lint = ciLib.lint {
-            inherit self;
-            markdownExclude = [ "docs/superpowers" ];
-          };
-
-          goCheck = comfortd-pkg.overrideAttrs (old: {
-            pname = "comfortd-ci-gate";
-            nativeBuildInputs =
-              (old.nativeBuildInputs or [ ])
-              ++ [ pkgs.templ ]
-              ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.clang ];
-            doCheck = true;
-            checkPhase = ''
-              runHook preCheck
-              export HOME="$TMPDIR"
-              go vet ./...
-              drift=$(gofmt -l . | grep -v '^vendor/' || true)
-              [ -z "$drift" ] || { echo "gofmt drift: $drift"; exit 1; }
-              go test ./...
-            ''
-            + pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-              CGO_ENABLED=1 CC=clang go test -race ./...
-            ''
-            + ''
-              cp -a cmd/comfortd/ui/templates "$TMPDIR/templ-before"
-              templ generate
-              diff -rq "$TMPDIR/templ-before" cmd/comfortd/ui/templates || { echo "templ drift; run 'nix run .#generate'"; exit 1; }
-              runHook postCheck
-            '';
-          });
-        in
-        {
-          packages = {
-            default = comfortd-pkg;
-            comfortd = comfortd-pkg;
-          };
-
-          apps = {
-            default = {
-              type = "app";
-              program = pkgs.lib.getExe comfortd-pkg;
-              inherit (comfortd-pkg) meta;
-            };
-            generate = {
-              type = "app";
-              program = pkgs.lib.getExe generateApp;
-              inherit (generateApp) meta;
-            };
-          };
-
-          devShells.default = pkgs.mkShell {
-            packages =
-              (with pkgs; [
-                go_1_27
-                gopls
-                gotools
-                templ
-              ])
-              ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.clang ]
-              ++ ciLib.devShellPackages;
-            env = ciLib.devShellEnv // {
-              GOTOOLCHAIN = "local";
-            };
-          };
-
-          checks.gate = pkgs.symlinkJoin {
-            name = "gate";
-            paths = [
-              lint
-              goCheck
-            ]
-            ++ pkgs.lib.optionals (system == "x86_64-linux") [ moduleCheckDir ];
-          };
-
-          formatter = pkgs.nixfmt;
-        }
-      );
+        };
 
       moduleSystem =
         extra:
@@ -272,14 +178,100 @@
           services.comfortd.package = lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.default;
         };
     in
-    {
-      nixosModules.default = defaultModule;
-      nixosModules.comfortd = defaultModule;
-
-      packages = forAllSystems (system: perSystem.${system}.packages);
-      apps = forAllSystems (system: perSystem.${system}.apps);
-      checks = forAllSystems (system: perSystem.${system}.checks);
-      devShells = forAllSystems (system: perSystem.${system}.devShells);
-      formatter = forAllSystems (system: perSystem.${system}.formatter);
+    ci.lib.repo {
+      inherit self;
+      lintArgs.markdownExclude = [ "docs/superpowers" ];
+      packages =
+        p:
+        [
+          p.go_1_27
+          p.gopls
+          p.gotools
+          (pkgsFor p.stdenv.hostPlatform.system).templ
+        ]
+        # clang on Darwin shadows Xcode clang; only the Linux -race check needs it.
+        ++ p.lib.optionals p.stdenv.hostPlatform.isLinux [ p.clang ];
+      env.GOTOOLCHAIN = "local";
+      checks =
+        p:
+        let
+          goPkg = comfortd-pkg (pkgsFor p.stdenv.hostPlatform.system);
+        in
+        {
+          gofmt = {
+            command = "drift=$(gofmt -l . | grep -v '^vendor/' || true); [ -z \"$drift\" ] || { echo \"gofmt drift: $drift\"; exit 1; }";
+            quick = true;
+            inBuildOf = goPkg;
+          };
+          vet = {
+            command = "go vet ./...";
+            quick = true;
+            inBuildOf = goPkg;
+          };
+          test = {
+            command = "go test ./...";
+            quick = true;
+            inBuildOf = goPkg;
+          };
+          race = {
+            command = "CGO_ENABLED=1 CC=clang go test -race ./...";
+            # The race detector needs clang, which is only in the devShell on Linux.
+            linuxOnly = true;
+            inBuildOf = goPkg;
+          };
+          templ-drift = {
+            command = [
+              ''cp -a cmd/comfortd/ui/templates "$TMPDIR/templ-before"''
+              "templ generate"
+              ''diff -rq "$TMPDIR/templ-before" cmd/comfortd/ui/templates || { echo "templ drift; run 'nix run .#generate'"; exit 1; }''
+            ];
+            inBuildOf = goPkg;
+          };
+          module = {
+            drv = moduleCheckDir;
+            # The NixOS module is evaluated for x86_64-linux only.
+            linuxOnly = true;
+          };
+        };
+      outputs = {
+        nixosModules = {
+          default = defaultModule;
+          comfortd = defaultModule;
+        };
+        packages = forAllSystems (system: rec {
+          default = comfortd-pkg (pkgsFor system);
+          comfortd = default;
+        });
+        apps = forAllSystems (
+          system:
+          let
+            pkgs = pkgsFor system;
+            pkg = comfortd-pkg pkgs;
+            generateApp = pkgs.writeShellApplication {
+              name = "comfortd-generate";
+              runtimeInputs = [ pkgs.templ ];
+              text = ''
+                exec templ generate "$@"
+              '';
+              derivationArgs.meta = {
+                description = "Regenerate *_templ.go files from cmd/comfortd/ui/templates";
+                mainProgram = "comfortd-generate";
+              };
+            };
+          in
+          {
+            default = {
+              type = "app";
+              program = pkgs.lib.getExe pkg;
+              inherit (pkg) meta;
+            };
+            generate = {
+              type = "app";
+              program = pkgs.lib.getExe generateApp;
+              inherit (generateApp) meta;
+            };
+          }
+        );
+      };
     };
 }
