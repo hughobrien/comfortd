@@ -12,7 +12,7 @@
 
 - Nothing is sent to a real AC or the cloud; tests use `pkg/kumo/kumotest`. No serials, ids, tokens or addresses in fixtures or logs (public repo).
 - `just gate` must print `NIX EXIT=0` before a push to main; the flake's Go vendor hash will change once (use the hash the gate prints).
-- `Kick` keeps polling (flag `pushEchoVerified` stays false) until Hugh agrees a live echo check.
+- `Kick` keeps polling (flag `pushEchoVerified` stays false) until the user agrees a live echo check.
 - Rollout keeps `-poll-interval 120s` for the first deploy.
 
 ## Review Focus

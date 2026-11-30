@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Hugh can turn Office on and off and set its heating temperature from Apple Home and Siri, without values bouncing, through the same control path as the web UI.
+**Goal:** The user can turn Office on and off and set its heating temperature from Apple Home and Siri, without values bouncing, through the same control path as the web UI.
 
 **Architecture:** The HomeKit bridge's `OnSetRemoteValue` handlers turn Home writes into `control.Intent`s (`source:"homekit"`). `Bridge.Sync` reads `Controller.Overlay(snapshot)`, so pending values hold until the cloud confirms them. Units not in `--writable-units` keep segment 4's read-only behaviour.
 
@@ -39,7 +39,7 @@
 - [ ] **Step 2:** Compare their times against each other: same time every day suggests the schedule; irregular suggests the app or the remote.
 - [ ] **Step 3:** Check whether a segment 5 command was reverted within a few hours by such an unexplained change.
 - [ ] **Step 4:** Write the finding in `docs/api-inventory.md` (open question 3) and `plan.md`.
-- [ ] **Step 5:** Decide. If commands get reverted by the schedule, **stop**: tell Hugh what was seen, and write a schedule/hold segment plan instead. Read `holdMode` in the zone fixture for how the app's holds look. Otherwise continue.
+- [ ] **Step 5:** Decide. If commands get reverted by the schedule, **stop**: tell the user what was seen, and write a schedule/hold segment plan instead. Read `holdMode` in the zone fixture for how the app's holds look. Otherwise continue.
 
 ### Task 1: Home writes through control
 
@@ -74,10 +74,10 @@
 - [ ] **Step 2–4:** FAIL → implement (`PendingMode` in `control` first, with its own test `TestPendingMode`) → PASS with `-race`.
 - [ ] **Step 5:** Gate green; commit `homekit: Office controls through control`; push.
 
-### Task 2: Deploy and try it (Hugh)
+### Task 2: Deploy and try it (the user)
 
 - [ ] **Step 1:** Bump the input and deploy (segment 1 Task 8 Steps 1–5). There are no config changes: `writableUnits` already lists office, and `homekit.units` already lists office.
-- [ ] **Step 2:** Tell Hugh it's live and ask him to try in Home:
+- [ ] **Step 2:** Tell the user it's live and ask him to try in Home:
   - turn Office off;
   - turn it on;
   - drag the setpoint;

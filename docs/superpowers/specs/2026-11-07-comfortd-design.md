@@ -1,10 +1,10 @@
 # comfortd — design
 
-Status: approved by the agent that owns the design (Hugh delegated it, 2026-11-07). Plans in `docs/superpowers/plans/` implement this document segment by segment.
+Status: approved by the agent that owns the design (the user delegated it, 2026-11-07). Plans in `docs/superpowers/plans/` implement this document segment by segment.
 
 ## Why
 
-Hugh has two Mitsubishi Comfort (Kumo Cloud) air conditioners and finds the Mitsubishi app frustrating. He wants Apple Home control of the basics: on/off, mode, setpoint. A Go daemon on bigthink (his NixOS home server) bridges the Kumo cloud API to HomeKit, the same way `keylight-hap` and `breezyd` bridge their devices. A small web UI comes first as a live API explorer, because the API is unofficial and only partly understood. It then grows into status cards and controls.
+The user has two Mitsubishi Comfort (Kumo Cloud) air conditioners and finds the Mitsubishi app frustrating. He wants Apple Home control of the basics: on/off, mode, setpoint. A Go daemon on bigthink (his NixOS home server) bridges the Kumo cloud API to HomeKit, the same way `keylight-hap` and `breezyd` bridge their devices. A small web UI comes first as a live API explorer, because the API is unofficial and only partly understood. It then grows into status cards and controls.
 
 ## Goals
 
@@ -25,7 +25,7 @@ Hugh has two Mitsubishi Comfort (Kumo Cloud) air conditioners and finds the Mits
 
 ## Anti-goals (failure even if it "works")
 
-- **A write to an AC that Hugh didn't expect.** Writing is off by default per unit, never happens at startup, and is never triggered by a poll, a reconnect or a restart.
+- **A write to an AC that the user didn't expect.** Writing is off by default per unit, never happens at startup, and is never triggered by a poll, a reconnect or a restart.
 - **Getting the Comfort account locked or rate-limited.** Logins are rare (tokens persisted, refresh preferred) and failed logins back off hard.
 - **Credentials or tokens in git, the Nix store, logs or the UI.**
 - **Home bouncing:** a value set in Home snaps back to the old one before the cloud catches up.
@@ -36,7 +36,7 @@ Hugh has two Mitsubishi Comfort (Kumo Cloud) air conditioners and finds the Mits
 - Cloud only: `https://app-prod.kumocloud.com/v3`, header `x-app-version: 3.2.4`, bearer tokens. Access token lifetime about 20 min; comfort_HA refreshes after 15 min. See `docs/api-inventory.md` for what is known and how confident we are.
 - Host: bigthink, x86_64 NixOS unstable. `/` is an ephemeral tmpfs; only paths listed in `storage.nix` persist. Deploy workflow is in `plan.md` ("How we work").
 - Go, matching sibling projects: module path `github.com/hughobrien/comfortd`, GPL-3.0-or-later.
-- Library versions: newest stable releases (Hugh, 2026-11-07). Exceptions: the `go` directive in `go.mod` must not exceed the Go version of either nixpkgs that builds it, comfortd's own lock or bigthink's (its input uses `follows`; Go 1.26.10 on 2026-11-07). The `github.com/a-h/templ` module version must equal the `templ` binary version in that nixpkgs, because the gate regenerates templates and fails on drift. `flake.lock` follows current nixos-unstable and may be updated freely.
+- Library versions: newest stable releases (the user, 2026-11-07). Exceptions: the `go` directive in `go.mod` must not exceed the Go version of either nixpkgs that builds it, comfortd's own lock or bigthink's (its input uses `follows`; Go 1.26.10 on 2026-11-07). The `github.com/a-h/templ` module version must equal the `templ` binary version in that nixpkgs, because the gate regenerates templates and fails on drift. `flake.lock` follows current nixos-unstable and may be updated freely.
 - Mac (dev machine) has no Go or nix. Use `brew install go` for local tests. Nix builds, including the gate check, run on bigthink.
 
 ## Architecture
@@ -204,7 +204,7 @@ The only code that calls `SendCommand`.
 
 Each segment is one plan, ends deployed on bigthink, and records its findings in `plan.md`'s Log.
 
-| # | Plan | Delivers | Hugh needed for |
+| # | Plan | Delivers | User needed for |
 |---|---|---|---|
 | 1 | `2026-11-07-s1-skeleton-deploy.md` | Kumo client, fake, poller, `/v1` raw JSON, flake, module, CI, live on bigthink | nothing |
 | 2 | `2026-11-07-s2-explorer.md` | Change history, explorer page with live SSE | nothing |
@@ -217,7 +217,7 @@ Each segment is one plan, ends deployed on bigthink, and records its findings in
 Segment 6 starts by reading at least several days of history from segments 1–5. If a schedule visibly reverts changes, a schedule/hold segment goes before 6.
 
 **Segment 7 recipe** (for each later feature):
-1. Probe it on Office (agreed with Hugh), using the daemon's command endpoint with the allowlist and validation extended.
+1. Probe it on Office (agreed with the user), using the daemon's command endpoint with the allowlist and validation extended.
 2. Update `docs/api-inventory.md` and the annotations.
 3. Decide the HomeKit mapping and write a short plan in the same format.
 4. Build, test, deploy, log.

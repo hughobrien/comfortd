@@ -5,7 +5,7 @@ Issues: 11 (the app's API), 10 (history should show the app as the source).
 ## Why
 
 comfortd polls `/devices/{serial}` and the site's zones every poll interval (the daemon default is 60 s; bigthink runs 120 s) and
-re-polls after each command at +3, +8 and +15 s. Hugh wants the poll gone. Live tests on 2026-11-17 (docs/api-inventory.md,
+re-polls after each command at +3, +8 and +15 s. The user wants the poll gone. Live tests on 2026-11-17 (docs/api-inventory.md,
 "Socket.IO observed live") showed the app's own change feed works with the same Bearer token: after `subscribe <serial>` the
 server pushes `device_update` (full and fast shapes), `hold_update`, `profile_update` and `adapter_update` within about a second
 of a change. This gives instant state, instant holds, and a way to tell the app's changes from ours (issue 10).
@@ -61,7 +61,7 @@ of a change. This gives instant state, instant holds, and a way to tell the app'
 - `Kick` **stays and keeps polling** until a live check proves our own REST command echoes on the socket (a flag, `pushEchoVerified`,
   false for now; Kick does nothing only when it is true and the socket is connected). Without the echo every command would time out as
   `unconfirmed`. Detail: (`control` calls it after every send and hold, and a sent field expires after `HoldTimeout`, 30 s, with an
-  `unconfirmed` history record if no update confirms it). It polls at +3/+8/+15 s as now. Setting the flag needs a live check (Hugh's OK for one Office change); until then the kicks stay.
+  `unconfirmed` history record if no update confirms it). It polls at +3/+8/+15 s as now. Setting the flag needs a live check (the user's OK for one Office change); until then the kicks stay.
 - Socket handlers (`internal/poller/push.go`) run on a **worker**, fed by a buffered channel (256). If the buffer is full the oldest
   event is dropped and counted (`comfortd_socket_dropped_total`); a later full `device_update` supersedes it anyway. The reconnect
   catch-up `PollOnce` runs in its own goroutine, never on the worker, so events keep flowing during a poll:
@@ -122,7 +122,7 @@ hold **end** (`enabled` false) is not tagged `app` (acceptable). Siri versus Hom
   `hub.Publish` or `bridge.Sync`.
 - Rollout: first deploy runs the socket **and** the old 120 s poll (`-poll-interval 120s` stays); compare for a day (a log line
   when a pushed device body disagrees with the next poll for `power`, `operationMode`, `spHeat`, `spCool`, `fanSpeed` or
-  `airDirection`), then set the backstop to 15 min. Then, with Hugh's OK for one Office change, check that comfortd's own REST
+  `airDirection`), then set the backstop to 15 min. Then, with the user's OK for one Office change, check that comfortd's own REST
   command echoes on the socket, and only then retire the kicks.
 
 ## Built differently from the first draft

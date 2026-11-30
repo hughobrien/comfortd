@@ -106,5 +106,5 @@
 
 ### Task 3: Deploy
 
-- [ ] Gate green → bigthink deploy (segment 1 Task 8 Steps 1–5, input bump only) → verify on `https://comfortd.wg/`: both cards show values matching the Comfort app (ask Hugh to glance at the app only if a value looks wrong), the unknown-fields list is present. Update `plan.md` Log; commit, push.
+- [ ] Gate green → bigthink deploy (segment 1 Task 8 Steps 1–5, input bump only) → verify on `https://comfortd.wg/`: both cards show values matching the Comfort app (ask the user to glance at the app only if a value looks wrong), the unknown-fields list is present. Update `plan.md` Log; commit, push.
 - [ ] From now on, when a finding lands, update `annotations.toml` (not the inventory decode table) in the same commit as the finding's Log line.

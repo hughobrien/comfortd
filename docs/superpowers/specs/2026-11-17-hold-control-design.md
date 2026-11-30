@@ -1,10 +1,10 @@
 # Hold control (short design)
 
-Approved by Hugh in conversation, 2026-11-17. Closes issues 12 and 13 in part (no HomeKit, no House).
+Approved by the user in conversation, 2026-11-17. Closes issues 12 and 13 in part (no HomeKit, no House).
 
 ## Intent
 
-Let Hugh set and end a Comfort "hold" from the web UI, so a change he makes in comfortd can last past the schedule's next event, as a change made in the Comfort app does. The cloud requests were proven on Office on 2026-11-17 (docs/api-inventory.md, `POST /v4/sites/{siteId}/hold`).
+Let the user set and end a Comfort "hold" from the web UI, so a change he makes in comfortd can last past the schedule's next event, as a change made in the Comfort app does. The cloud requests were proven on Office on 2026-11-17 (docs/api-inventory.md, `POST /v4/sites/{siteId}/hold`).
 
 ## Goals
 
@@ -19,7 +19,7 @@ HomeKit hold switch, House/MHK2 holds (issue 16), away holds (issue 17), making 
 ## Approaches
 
 1. **Radio group on the season line (chosen).** Shows the whole state and exposes permanent.
-2. Dropdown, or a toggle plus a menu. Hides the options Hugh just found. Rejected.
+2. Dropdown, or a toggle plus a menu. Hides the options the user just found. Rejected.
 
 ## Design
 
@@ -33,7 +33,7 @@ HomeKit hold switch, House/MHK2 holds (issue 16), away holds (issue 17), making 
 - **Control layer:** new intents behind the `writableUnits` guard (server-side, not just the template); history record per write (endpoint `hold`, source `ui`); a kick poll after the write.
 - **kumotest fake** serves the endpoint, including the 400 for a string `endTime` and the 201 bodies.
 - **Annotations** gain the `until_specific_time` and `permanent` hold types.
-- **Tests:** unit tests against kumotest only. A live check on Office needs Hugh's agreement at that point.
+- **Tests:** unit tests against kumotest only. A live check on Office needs the user's agreement at that point.
 
 ## Left to the builder
 

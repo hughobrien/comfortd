@@ -139,11 +139,11 @@
   - `network.nix` adds `comfortdHomeKit` to the LAN `allowedTCPPorts` list.
   - Bump the flake input, then deploy per segment 1 Task 8 Steps 1–5.
 - [ ] **Step 2:** Check `ss -tlnp | grep 9880` shows comfortd, and `https://comfortd.wg/homekit` shows the PIN.
-- [ ] **Step 3 (Hugh):** Ask Hugh to add the bridge in Home using that PIN. Confirm with him:
+- [ ] **Step 3 (the user):** Ask the user to add the bridge in Home using that PIN. Confirm with him:
   - Office shows the room temperature and setpoint matching the Comfort app.
   - Trying to change the setpoint in Home fails or reverts.
-- [ ] **Step 4:** Verify "No Response": restart with `extraArgs = [ "-force-stale" "office" ]`, ask Hugh what Home shows, then remove the flag and redeploy. If Home doesn't show "No Response", record what it does show in the Log and in the spec's HomeKit section.
-- [ ] **Step 5 (Hugh's OK needed):** Ask Hugh for a time to reboot bigthink. After the reboot, check:
+- [ ] **Step 4:** Verify "No Response": restart with `extraArgs = [ "-force-stale" "office" ]`, ask the user what Home shows, then remove the flag and redeploy. If Home doesn't show "No Response", record what it does show in the Log and in the spec's HomeKit section.
+- [ ] **Step 5 (the user's OK needed):** Ask the user for a time to reboot bigthink. After the reboot, check:
   - `comfortd` is active.
   - No new `kumo login` in the journal (tokens survived), unless the access and refresh tokens both expired.
   - Home still shows Office without re-pairing.

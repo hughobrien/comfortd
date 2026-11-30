@@ -16,7 +16,7 @@
 - `endTime` is epoch **seconds** as a JSON number; a string gives 400 `{"error":{"endTime":"Expected number, received string"}}`.
 - Permanent = `endTime: null` (key present). The cloud stores it ~100 years ahead; never show that date.
 - End = `enabled:false`, no `endTime`. Ending re-applies the schedule's current event.
-- No command reaches a real AC unless Hugh agrees to that specific change (CLAUDE.md). Tests use `kumotest` only. Live check: Office only, with Hugh's agreement.
+- No command reaches a real AC unless the user agrees to that specific change (CLAUDE.md). Tests use `kumotest` only. Live check: Office only, with the user's agreement.
 - SPDX header on new Go files (`// SPDX-License-Identifier: GPL-3.0-or-later`). No serials, MACs or account details in commits (public repo).
 - Style: stdlib first, small files, table tests, `slog`. Commit per task. Gate: `just gate` (check printed `NIX EXIT=`).
 - Templates: `go run github.com/a-h/templ/cmd/templ@v<pinned> generate` (pin = the version in `go.mod`), commit the `*_templ.go`.
@@ -145,5 +145,5 @@
 - [ ] **Step 1:** Update the docs above; `go test ./...`.
 - [ ] **Step 2:** `just gate`; expect `NIX EXIT=0`.
 - [ ] **Step 3:** Push to `main`; deploy to bigthink exactly per `plan.md` "How we work" (comfortd flake input only; stop on any unrelated diff).
-- [ ] **Step 4: Live check, only after Hugh agrees to that step.** On Office: Until next event → card shows it; Permanent; No hold. Record results in `plan.md`; leave Office with no hold unless Hugh says otherwise.
+- [ ] **Step 4: Live check, only after the user agrees to that step.** On Office: Until next event → card shows it; Permanent; No hold. Record results in `plan.md`; leave Office with no hold unless the user says otherwise.
 - [ ] **Step 5: Commit and push** the Log entry.

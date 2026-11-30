@@ -2,7 +2,7 @@
 
 Forge rules (read first): @~/src/ci/FORGE.md
 
-HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditioners, running on bigthink (Hugh's NixOS server).
+HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditioners, running on bigthink (the home NixOS server).
 
 ## Start here
 
@@ -13,11 +13,11 @@ HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditione
 
 ## Hard rules
 
-- **No command reaches a real AC unless Hugh agreed to that specific change in this conversation**, beyond what a plan step explicitly marks as Hugh-approved. Tests use `pkg/kumo/kumotest` only. Writes are tested on Office before House.
+- **No command reaches a real AC unless the user agreed to that specific change in this conversation**, beyond what a plan step explicitly marks as user-approved. Tests use `pkg/kumo/kumotest` only. Writes are tested on Office before House.
 - **Secrets:** the Comfort login lives in `./comfort` (gitignored, Mac) and `/persist/comfortd/credentials` (bigthink, root 0600). Never print, commit, or log them, or tokens. `spike/out/` is gitignored raw data with real serials. Only redacted copies (`pkg/kumo/kumotest/fixtures`, made by `spike/redact_fixtures.py`) go in git.
-- **This repo is public.** No serials, MACs, account details or Hugh's address in commits.
+- **This repo is public.** No serials, MACs, account details or the owner's address in commits.
 - **bigthink deploys:** you are authorised to run `nixos-rebuild` for comfortd changes; follow the `bigthink-deploy` skill (`nixos-bigthink/.claude/skills/bigthink-deploy/SKILL.md`) and update only the `comfortd` flake input. If the diff shows anything unrelated, stop and ask.
-- **Rebooting bigthink needs Hugh's OK** (it runs the house).
+- **Rebooting bigthink needs the user's OK** (it runs the house).
 - **Library versions:** newest stable, except the two pins: the `go` directive (`1.27.3`, matching `pkgs.go_1_27`) and the `templ` version (`v0.3.1118`, pinned via `templOverlay` until `ci/nixpkgs` catches up). `flake.lock` may be updated freely.
 
 ## Commands

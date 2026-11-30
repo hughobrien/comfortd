@@ -329,7 +329,7 @@ Behaviour to implement (all bodies JSON):
 
 ### Task 8: Deploy to bigthink
 
-Authorised: the agent may rebuild bigthink for comfortd (Hugh, 2026-11-07). Follow `plan.md` "How we work" exactly. Read `~/.claude/projects/-Users-hugh/memory/bigthink-nixos-config-workflow.md` first.
+Authorised: the agent may rebuild bigthink for comfortd (the user, 2026-11-07). Follow `plan.md` "How we work" exactly. Read `~/.claude/projects/-Users-hugh/memory/bigthink-nixos-config-workflow.md` first.
 
 **Files (on bigthink, in `~/.config/nixos`):**
 - Modify: `flake.nix` (input `comfortd = { url = "git+https://forgejo.wg/hughobrien/comfortd"; inputs.nixpkgs.follows = "nixpkgs"; };`, add it to the `outputs` args and `comfortd.nixosModules.default` to `modules`).
@@ -349,7 +349,7 @@ Authorised: the agent may rebuild bigthink for comfortd (Hugh, 2026-11-07). Foll
   Add `./comfortd.nix` to the `imports` list in `services/default.nix` (alphabetical; it currently lists `./asterisk.nix` … `./ups.nix`). Verified facts (2026-11-07): `net-lib.mkHostProxyPass host target` proxies to `http://<target>:${net.ports.tcp.<host>}` when `target == net.lo.ipv4`; `libServices` entries become impermanence-persisted `/var/lib/<name>` directories (keylight-hap uses the same with its own system user and `StateDirectory`, and works); the configuration is `nixosConfigurations.bigthink`.
 - Not yet: the `network.nix` firewall entry (segment 4).
 
-- [ ] **Step 1:** On bigthink run `cd ~/.config/nixos && git status --short`. It must be clean (if not, stop and ask Hugh). Make the edits above. Run `nix flake lock --update-input comfortd` (or `nix flake update comfortd`) so only this input moves.
+- [ ] **Step 1:** On bigthink run `cd ~/.config/nixos && git status --short`. It must be clean (if not, stop and ask the user). Make the edits above. Run `nix flake lock --update-input comfortd` (or `nix flake update comfortd`) so only this input moves.
 - [ ] **Step 2:** `nix build .#nixosConfigurations.bigthink.config.system.build.toplevel --no-link` → succeeds.
 - [ ] **Step 3:** `sudo diff -r -x .git -x .claude -x .forgejo ~/.config/nixos /etc/nixos`. The only differences must be your edits. Anything else: port it back or stop and ask.
 - [ ] **Step 4:** Commit in `~/.config/nixos` (`comfortd: enable read-only daemon`) and push if it has a remote. `sudo cp` each changed or new file into `/etc/nixos/` (new directory entries: `sudo rsync` per the memory note, then `sudo chown -R root:root /etc/nixos`).
@@ -363,7 +363,7 @@ Authorised: the agent may rebuild bigthink for comfortd (Hugh, 2026-11-07). Foll
   - `journalctl -u comfortd | grep -i -E 'password|Bearer|refresh-|"access"'` → no output.
   - `sudo ls -la /var/lib/comfortd` → `tokens.json` and `discovery.json`, mode 0600.
   - **Refresh path (wait 20 min after the restart):** `journalctl -u comfortd --since -25min | grep -E 'kumo (login|refresh)'` → at least one `kumo refresh` and no new `kumo login`. If refresh fails and falls back to login every 15 min, that is the account-lockout risk: stop the service (`sudo systemctl stop comfortd`), look at the real `/refresh` status code and body *shape* (keys only, never values) via a temporary debug log or `spike/`-style script, fix the client and fake to match, and redeploy.
-- [ ] **Step 7:** Ask Hugh whether the Comfort app on his phone is still logged in (does our login end the app's session?). Record the answer in `plan.md` Open questions.
+- [ ] **Step 7:** Ask the user whether the Comfort app on his phone is still logged in (does our login end the app's session?). Record the answer in `plan.md` Open questions.
 - [ ] **Step 8:** Update `plan.md`: tick segment 1, add a dated Log line with what was verified and anything surprising (token lifetime seen, any 429s). Commit and push.
 
-Reboot-survival is checked in segment 4 (it needs Hugh's OK, since a reboot interrupts the house).
+Reboot-survival is checked in segment 4 (it needs the user's OK, since a reboot interrupts the house).

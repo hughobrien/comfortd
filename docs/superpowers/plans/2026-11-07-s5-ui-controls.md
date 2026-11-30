@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** From `https://comfortd.wg/`, Hugh can turn Office off, set heat or fan-only, and nudge the heat setpoint, through a single write path that HomeKit will reuse in segment 6. House remains unwritable.
+**Goal:** From `https://comfortd.wg/`, the user can turn Office off, set heat or fan-only, and nudge the heat setpoint, through a single write path that HomeKit will reuse in segment 6. House remains unwritable.
 
 **Architecture:** `internal/control.Controller` is the only caller of `kumo.Client.SendCommand`. It enforces the allowlist and validation, coalesces intents over 1 s into one multi-field command, holds pending values until a poll confirms them (or 30 s pass), kicks the poller, and records every command in history. UI views and (later) HomeKit read snapshots through `Controller.Overlay`, so pending values show instead of stale polled ones.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **The first live write is agreed with Hugh in chat before it is sent** (Task 4). Tests use `kumotest` only.
+- **The first live write is agreed with the user in chat before it is sent** (Task 4). Tests use `kumotest` only.
 - Allowed modes in this segment, exactly: `off`, `heat`, `vent`. `spHeat` rounded to the nearest 0.5, then must lie within the profile's heat min/max. No profile → `ErrInvalid`.
 - Coalescing window 1 s; pending hold timeout 30 s; `Kick` after every send.
 - `--writable-units` default empty; bigthink sets `[ "office" ]`. Nothing is ever sent at startup or as a result of a poll.
@@ -110,12 +110,12 @@
 - [ ] Add `writableUnits = [ "office" ];` to `services/comfortd.nix`, bump the input, deploy (segment 1 Task 8 Steps 1–5).
 - [ ] Verify: Office's card has buttons and House's has none. `curl -s -X POST -H 'Content-Type: application/json' -d '{"spHeat":21}' http://127.0.0.1:9879/v1/units/house/command` → 403. **Don't press anything yet.**
 
-### Task 4: First live write (Hugh agrees first)
+### Task 4: First live write (the user agrees first)
 
-- [ ] **Step 1:** Tell Hugh Office's current mode and setpoint (from the card) and propose one change, e.g. "setpoint +0.5 (19 → 19.5), then back". Wait for his yes.
+- [ ] **Step 1:** Tell the user Office's current mode and setpoint (from the card) and propose one change, e.g. "setpoint +0.5 (19 → 19.5), then back". Wait for his yes.
 - [ ] **Step 2:** Press the button, or use the `/v1` command with `source` `api`. Watch for:
   - the card showing pending, then confirmed within about 5–15 s;
   - history showing `command` and then the `device` change;
   - no `unconfirmed` record.
-  Ask Hugh to confirm the Comfort app shows the change.
-- [ ] **Step 3:** Revert if Hugh wants. Add a row to the probe log in `docs/api-inventory.md` and a Log line in `plan.md`. Commit, push.
+  Ask the user to confirm the Comfort app shows the change.
+- [ ] **Step 3:** Revert if the user wants. Add a row to the probe log in `docs/api-inventory.md` and a Log line in `plan.md`. Commit, push.
