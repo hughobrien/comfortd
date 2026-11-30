@@ -38,7 +38,7 @@ Segments 1–3 can run back to back without Hugh. Segment 6 starts by reading th
 **The agent deploys.** Hugh authorised the agent to run `nixos-rebuild` (2026-11-07). The loop:
 
 1. Develop in a `cycle` worktree (`cycle start` / `cycle adhoc`) inside `nix develop`. Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`).
-2. Ship via `cycle merge` and `cycle debrief`; the Forgejo Actions `checks.x86_64-linux.gate` must pass.
+2. Ship: commit with `git commit -F <file>`, run `cycle submit` (pushes, opens the PR, returns `SUBMITTED`), hand back and stop. The orchestrator runs `cycle watch <task>`, reviews once CI passed (`REVIEW_PENDING`), and lands it with `cycle merge <task>` from the main checkout. Then the worker is started again to write its debrief and run `cycle debrief <file>`. The Forgejo Actions `checks.x86_64-linux.gate` must pass.
 3. Deploy to `bigthink` following the `bigthink-deploy` skill (`nixos-bigthink/.claude/skills/bigthink-deploy/SKILL.md`), updating only the `comfortd` flake input.
 4. Check the service (`journalctl -u comfortd`), `/v1/units`, and the UI. Only a reboot fully proves persistence and sandboxing, because `/` is ephemeral; rebooting needs Hugh's OK.
 
