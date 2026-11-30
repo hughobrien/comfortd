@@ -1,5 +1,5 @@
 # Field annotations: the source of truth for what we know about Kumo fields.
-# confidence: app-confirmed (Hugh saw it in the Comfort app), api-only (seen in
+# confidence: app-confirmed (seen in the Comfort app), api-only (seen in
 # the API, not cross-checked), assumed (from comfort_HA), hypothesis.
 # Paths use the jsondiff syntax and are matched per endpoint.
 
@@ -30,7 +30,7 @@ endpoint = "device"
 path = "spHeat"
 label = "Heat setpoint (°C)"
 confidence = "app-confirmed"
-note = "21 app-confirmed; 19 after the heat+19 command agreed with the app but Hugh did not read the number."
+note = "21 app-confirmed; 19 after the heat+19 command agreed with the app but the number was not read."
 
 [[field]]
 endpoint = "device"
