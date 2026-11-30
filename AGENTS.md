@@ -1,5 +1,7 @@
 # comfortd — notes for agents
 
+Forge rules (read first): @~/src/ci/FORGE.md
+
 HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditioners, running on bigthink (Hugh's NixOS server).
 
 ## Start here
@@ -21,11 +23,10 @@ HomeKit bridge and web UI for two Mitsubishi Comfort (Kumo Cloud) air conditione
 ## Commands
 
 - Dev shell: `nix develop` (or `nix develop -c ...`) provides Go (`1.27.3`, `GOTOOLCHAIN=local`), `gopls`, `gotools`, `templ`, and shared lint tools.
-- Tests: `cycle test-fast` while working, `cycle test-all` for everything (defined in `flake.nix`). For one package: `nix develop -c go test ./pkg/...`.
+- One package: `nix develop -c go test ./pkg/...`.
 - Run fake daemon locally: `nix develop -c go run ./cmd/comfortd -fake -state-dir /tmp/comfortd-dev` (UI at <http://127.0.0.1:9879/>).
 - Templates: `nix run .#generate` (runs `templ generate`), then commit the `*_templ.go` files.
-- Use `cycle` by default for all development rather than editing `main` directly (see [cycle usage](https://forgejo.wg/hughobrien/cycle/src/branch/main/EXAMPLES.md)). Shared Forge rules (`cycle`, Nix, CI) live in the global `forge` skill (`ci/.claude/skills/forge/SKILL.md`).
-- CI gate: Forgejo Actions runs `checks.x86_64-linux.gate` (`ci.lib.lint`, `go vet`, `gofmt`, `go test`, `go test -race`, `templ` drift check, and the NixOS `module` check). Inspect CI failures via `cycle errors <pr>` (never SSH to `bigthink` to debug CI).
+- CI also runs `go vet`, `gofmt`, `go test`, `go test -race`, a `templ` drift check, and the NixOS `module` check, on top of `ci.lib.lint`.
 - Live daemon: `ssh bigthink curl -s 'http://[::1]:9879/v1/units'`; <https://comfortd.wg/>; `journalctl -u comfortd`.
 
 ## Style
